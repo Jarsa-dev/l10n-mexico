@@ -6,6 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-06 21:02+0000\n"
+"PO-Revision-Date: 2026-11-06 21:02+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -32,8 +34,7 @@ msgstr ""
 
 #. module: l10n_mx_sat
 #: model:ir.model.constraint,message:l10n_mx_sat.constraint_l10n_mx_sat_download_request_request_fingerprint_uniq
-msgid ""
-"A SAT download request with the same company and date range already exists."
+msgid "A SAT download request with the same company and date range already exists."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -127,9 +128,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/res_company.py:0
-msgid ""
-"Could not determine the RFC. Set the company RFC/VAT or verify the FIEL "
-"certificate."
+msgid "Could not determine the RFC. Set the company RFC/VAT or verify the FIEL certificate."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -250,16 +249,12 @@ msgstr ""
 
 #. module: l10n_mx_sat
 #: model:ir.model.fields,help:l10n_mx_sat.field_l10n_mx_sat_download_request__next_process_at
-msgid ""
-"Earliest datetime when the cron should verify this request again after the "
-"SAT accepted it but has not finished processing."
+msgid "Earliest datetime when the cron should verify this request again after the SAT accepted it but has not finished processing."
 msgstr ""
 
 #. module: l10n_mx_sat
 #: model:ir.model.fields,help:l10n_mx_sat.field_res_company__l10n_mx_sat_auto_download
-msgid ""
-"Enables daily creation and processing of bulk download requests for this "
-"company."
+msgid "Enables daily creation and processing of bulk download requests for this company."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -290,9 +285,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"Esta solicitud no puede reintentarse automatically. Revise el message de "
-"error."
+msgid "Esta solicitud no puede reintentarse automatically. Revise el message de error."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -350,21 +343,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/l10n_mx_sat/wizards/l10n_mx_sat_fiel_credentials_wizard.py:0
 msgid "Failed to validate FIEL credentials: %s"
-msgstr ""
-
-#. module: l10n_mx_sat
-#: model:ir.model.fields,help:l10n_mx_sat.field_res_company__l10n_mx_sat_sync_from
-msgid ""
-"First XML download starts on this date. Leave empty to sync only the current"
-" month. Later downloads continue from the last completed range, one calendar"
-" month at a time."
-msgstr ""
-
-#. module: l10n_mx_sat
-#: model:ir.model.fields,help:l10n_mx_sat.field_res_company__l10n_mx_sat_metadata_sync_from
-msgid ""
-"First metadata download starts on this date. If empty, the XML sync date is "
-"used, or the current month when that date is also empty."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -681,9 +659,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_document.py:0
-msgid ""
-"SAT documents are read-only and can only be updated through SAT download "
-"requests."
+msgid "SAT documents are read-only and can only be updated through SAT download requests."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -698,10 +674,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT marked the request as expired (EstadoSolicitud=6, %(status)s). "
-"CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). Use Retry to request the same"
-" range again."
+msgid "SAT marked the request as expired (EstadoSolicitud=6, %(status)s). CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). Use Retry to request the same range again."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -713,19 +686,13 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT rejected the download request. CodEstatus=%(code)s (%(label)s). SAT "
-"message: %(message)s"
+msgid "SAT rejected the download request. CodEstatus=%(code)s (%(label)s). SAT message: %(message)s"
 msgstr ""
 
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT rejected the request (EstadoSolicitud=5, %(status)s). "
-"CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). Verification was accepted "
-"(CodEstatus=%(ce)s, %(ce_label)s). SAT message: %(msg)s. Review type, "
-"direction, and date range."
+msgid "SAT rejected the request (EstadoSolicitud=5, %(status)s). CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). Verification was accepted (CodEstatus=%(ce)s, %(ce_label)s). SAT message: %(msg)s. Review type, direction, and date range."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -741,10 +708,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT reported an error on the request (EstadoSolicitud=4, %(status)s). "
-"CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). Verification was accepted "
-"(CodEstatus=%(ce)s). SAT message: %(msg)s. Review the date range or retry."
+msgid "SAT reported an error on the request (EstadoSolicitud=4, %(status)s). CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). Verification was accepted (CodEstatus=%(ce)s). SAT message: %(msg)s. Review the date range or retry."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -767,18 +731,13 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT returned an invalid EstadoSolicitud (0). CodEstatus=%(ce)s "
-"(%(ce_label)s). CodigoEstadoSolicitud=%(ces)s. SAT message: %(msg)s"
+msgid "SAT returned an invalid EstadoSolicitud (0). CodEstatus=%(ce)s (%(ce_label)s). CodigoEstadoSolicitud=%(ces)s. SAT message: %(msg)s"
 msgstr ""
 
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT returned an unrecognized request status (EstadoSolicitud=%(status)s, "
-"%(status_label)s). CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). "
-"CodEstatus=%(ce)s (%(ce_label)s). SAT message: %(msg)s"
+msgid "SAT returned an unrecognized request status (EstadoSolicitud=%(status)s, %(status_label)s). CodigoEstadoSolicitud=%(ces)s (%(ces_label)s). CodEstatus=%(ce)s (%(ce_label)s). SAT message: %(msg)s"
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -807,9 +766,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT: duplicate request (5002). Will not retry automatically with the same "
-"parameters."
+msgid "SAT: duplicate request (5002). Will not retry automatically with the same parameters."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -821,9 +778,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/l10n_mx_sat_download_request.py:0
-msgid ""
-"SAT: maximum number of records exceeded even with ventana minima. Revise "
-"manualmente."
+msgid "SAT: maximum number of records exceeded even with ventana minima. Revise manualmente."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -872,17 +827,13 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/res_company.py:0
-msgid ""
-"Synchronization scheduled in the background. Review SAT download requests to"
-" monitor progress."
+msgid "Synchronization scheduled in the background. Review SAT download requests to monitor progress."
 msgstr ""
 
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/res_company.py:0
-msgid ""
-"The FIEL certificate RFC (%(fiel)s) does not match the company RFC "
-"(%(company)s)."
+msgid "The FIEL certificate RFC (%(fiel)s) does not match the company RFC (%(company)s)."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -991,9 +942,7 @@ msgstr ""
 #. module: l10n_mx_sat
 #. odoo-python
 #: code:addons/l10n_mx_sat/models/res_company.py:0
-msgid ""
-"You cannot change the company RFC/VAT while FIEL credentials are configured."
-" Update the FIEL to change it."
+msgid "You cannot change the company RFC/VAT while FIEL credentials are configured. Update the FIEL to change it."
 msgstr ""
 
 #. module: l10n_mx_sat
@@ -1010,4 +959,14 @@ msgstr ""
 #. module: l10n_mx_sat
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat.l10n_mx_sat_download_request_view_form
 msgid "¿Retry esta solicitud SAT?"
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model:ir.model.fields,help:l10n_mx_sat.field_res_company__l10n_mx_sat_sync_from
+msgid "First XML download starts on this date. Leave empty to sync only the current month. Later downloads continue from the last completed range, one calendar month at a time."
+msgstr ""
+
+#. module: l10n_mx_sat
+#: model:ir.model.fields,help:l10n_mx_sat.field_res_company__l10n_mx_sat_metadata_sync_from
+msgid "First metadata download starts on this date. If empty, the XML sync date is used, or the current month when that date is also empty."
 msgstr ""
