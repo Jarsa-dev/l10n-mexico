@@ -3,7 +3,7 @@
 
 {
     "name": "Mexico - SAT Connection",
-    "version": "20.0.1.0.0",
+    "version": "19.0.1.1.1",
     "category": "Accounting/Localizations",
     "summary": "Connect to the SAT portal using FIEL credentials & manage downloads",
     "author": (
@@ -18,7 +18,8 @@
     },
     "data": [
         "security/l10n_mx_sat_security.xml",
-        "security/ir.access.csv",
+        "security/ir.model.access.csv",
+        "security/l10n_mx_sat_rules.xml",
         "data/ir_cron_data.xml",
         "wizards/l10n_mx_sat_fiel_credentials_wizard_views.xml",
         "views/res_company_views.xml",
