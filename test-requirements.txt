@@ -1,1 +1,1 @@
-odoo-addon-base_location @ git+https://github.com/OCA/partner-contact@refs/pull/2478/head#subdirectory=base_location
+odoo-addon-base_location @ git+https://github.com/Jarsa/partner-contact@20.0#subdirectory=base_location
