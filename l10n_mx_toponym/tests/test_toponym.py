@@ -5,9 +5,12 @@ from unittest.mock import patch
 
 import requests
 
+from odoo import tools
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged
 from odoo.tools import mute_logger
+
+from odoo.addons.l10n_mx_toponym.hooks import post_init_hook
 
 SAMPLE = join(dirname(__file__), "sepomex_sample.txt")
 
@@ -112,6 +115,21 @@ class TestToponym(TransactionCase):
             self.assertIsNone(self.Zip._cron_sepomex_refresh())
             with self.assertRaisesRegex(UserError, "could not be downloaded"):
                 self.Zip.action_sepomex_refresh()
+
+    def test_post_init_hook_skips_download_in_tests(self):
+        """No network call while tests run; one is made otherwise."""
+        with patch("requests.get") as get:
+            post_init_hook(self.env)
+        get.assert_not_called()
+        with (
+            patch("odoo.modules.module.current_test", None),
+            patch.dict(tools.config.options, {"test_enable": False}),
+            patch.object(
+                type(self.Zip), "_sepomex_download", return_value=self.sample_text
+            ) as download,
+        ):
+            post_init_hook(self.env)
+        download.assert_called_once()
 
     def test_zip_display_name_and_search_by_colony(self):
         """The colony shows in the name of the zip and can be searched."""
