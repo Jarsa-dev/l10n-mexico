@@ -3,6 +3,9 @@
 import csv
 from os.path import dirname, join, realpath
 
+from odoo import tools
+from odoo.modules import module as odoo_module
+
 
 def _native_catalog_available(env):
     """Whether l10n_mx_edi_extended provides the res.city / locality catalogs.
@@ -120,4 +123,8 @@ def post_init_hook(env):
 
     # ==== Load res.city.zip from Correos de México (needs network) ====
 
+    # Tests must not depend on the network (nor wait for its timeout): they
+    # create their own zip codes. The monthly cron still refreshes the catalog.
+    if tools.config["test_enable"] or odoo_module.current_test:
+        return
     env["res.city.zip"]._sepomex_refresh(raise_on_error=False)
