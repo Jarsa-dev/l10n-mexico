@@ -132,12 +132,6 @@ msgid "Created on"
 msgstr "Creado el"
 
 #. module: l10n_mx_sat_invoice
-#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__currency_id
-#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__document_currency
-msgid "Currency"
-msgstr "Moneda"
-
-#. module: l10n_mx_sat_invoice
 #: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_document__customer_invoice_id
 msgid "Customer invoice"
 msgstr "Factura de cliente"
@@ -359,8 +353,6 @@ msgstr ""
 "revisa las líneas y los impuestos."
 
 #. module: l10n_mx_sat_invoice
-#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__amount_total
-#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__document_total
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat_invoice.l10n_mx_sat_invoice_wizard_view_form
 msgid "Total"
 msgstr ""
@@ -391,3 +383,23 @@ msgstr "compra"
 #: code:addons/l10n_mx_sat_invoice/models/account_move.py:0
 msgid "sale"
 msgstr "venta"
+
+#. module: l10n_mx_sat_invoice
+#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__currency_id
+msgid "Invoice Currency"
+msgstr "Moneda de la factura"
+
+#. module: l10n_mx_sat_invoice
+#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__amount_total
+msgid "Invoice Total"
+msgstr "Total de la factura"
+
+#. module: l10n_mx_sat_invoice
+#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__document_currency
+msgid "SAT Document Currency"
+msgstr "Moneda del documento SAT"
+
+#. module: l10n_mx_sat_invoice
+#: model:ir.model.fields,field_description:l10n_mx_sat_invoice.field_l10n_mx_sat_link_wizard__document_total
+msgid "SAT Document Total"
+msgstr "Total del documento SAT"

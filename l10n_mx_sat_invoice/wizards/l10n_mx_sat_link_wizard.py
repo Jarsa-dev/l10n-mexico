@@ -13,8 +13,12 @@ class L10nMxSatLinkWizard(models.TransientModel):
     move_id = fields.Many2one(
         comodel_name="account.move", string="Invoice", required=True, readonly=True
     )
-    currency_id = fields.Many2one(related="move_id.currency_id")
-    amount_total = fields.Monetary(related="move_id.amount_total")
+    currency_id = fields.Many2one(
+        related="move_id.currency_id", string="Invoice Currency"
+    )
+    amount_total = fields.Monetary(
+        related="move_id.amount_total", string="Invoice Total"
+    )
     only_partner = fields.Boolean(
         string="Only CFDIs of the partner",
         default=True,
@@ -32,8 +36,12 @@ class L10nMxSatLinkWizard(models.TransientModel):
         string="CFDI partner", compute="_compute_document_partner"
     )
     document_date = fields.Datetime(related="document_id.issue_date")
-    document_total = fields.Float(related="document_id.total")
-    document_currency = fields.Char(related="document_id.currency_code")
+    document_total = fields.Float(
+        related="document_id.total", string="SAT Document Total"
+    )
+    document_currency = fields.Char(
+        related="document_id.currency_code", string="SAT Document Currency"
+    )
 
     def _get_document_domain(self):
         self.ensure_one()
