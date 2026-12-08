@@ -1,3 +1,2 @@
-- `Jarsa <https://www.jarsa.com>`__:
-
-  - Alan Ramos <alan.ramos@jarsa.com>
+- [Jarsa](https://www.jarsa.com):
+  - Alan Ramos \<<alan.ramos@jarsa.com>\>

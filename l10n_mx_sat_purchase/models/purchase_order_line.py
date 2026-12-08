@@ -9,9 +9,9 @@ from odoo import models
 
 def normalize_text(value):
     """Lower-case ASCII version of ``value`` without accents nor extra spaces."""
-    if not value:
-        return ""
-    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    value = (
+        unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode()
+    )
     return re.sub(r"\s+", " ", value).strip().lower()
 
 
@@ -47,8 +47,7 @@ class PurchaseOrderLine(models.Model):
         product = self.product_id
         names = [self.name, product.name, product.display_name]
         names += self._l10n_mx_sat_get_vendor_infos(vendor).mapped("product_name")
-        if self.name:
-            # The line name may be "[CODE] Product\nDescription": match each part
-            names += self.name.splitlines()
+        # The line name may be "[CODE] Product\nDescription": match each part
+        names += self.name.splitlines()
         names += [strip_code_prefix(name) for name in names]
         return {normalize_text(name) for name in names if name} - {""}
