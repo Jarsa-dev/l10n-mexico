@@ -1,0 +1,51 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_mx_res_partner_csf
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-08 00:04+0000\n"
+"PO-Revision-Date: 2026-12-08 00:04+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: l10n_mx_res_partner_csf
+#: model:ir.model,name:l10n_mx_res_partner_csf.model_res_partner
+msgid "Contact"
+msgstr "Contacto"
+
+#. module: l10n_mx_res_partner_csf
+#: model:ir.model.fields,field_description:l10n_mx_res_partner_csf.field_res_partner__display_name
+msgid "Display Name"
+msgstr "Nombre en pantalla"
+
+#. module: l10n_mx_res_partner_csf
+#: model:ir.model.fields,field_description:l10n_mx_res_partner_csf.field_res_partner__id
+msgid "ID"
+msgstr ""
+
+#. module: l10n_mx_res_partner_csf
+#: model:ir.model.fields,field_description:l10n_mx_res_partner_csf.field_res_partner__l10n_mx_csf_file
+#: model:ir.model.fields,field_description:l10n_mx_res_partner_csf.field_res_users__l10n_mx_csf_file
+msgid "Tax Status Certificate"
+msgstr "Constancia de situación fiscal"
+
+#. module: l10n_mx_res_partner_csf
+#: model:ir.model.fields,field_description:l10n_mx_res_partner_csf.field_res_partner__l10n_mx_csf_filename
+#: model:ir.model.fields,field_description:l10n_mx_res_partner_csf.field_res_users__l10n_mx_csf_filename
+msgid "Tax Status Certificate Filename"
+msgstr "Nombre del archivo de la constancia de situación fiscal"
+
+#. module: l10n_mx_res_partner_csf
+#. odoo-python
+#: code:addons/l10n_mx_res_partner_csf/models/res_partner.py:0
+msgid "The CSF could not be read, upload the PDF issued by the SAT."
+msgstr ""
+"No se pudo leer la constancia de situación fiscal, cargue el PDF emitido por"
+" el SAT."
