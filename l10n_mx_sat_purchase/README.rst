@@ -32,22 +32,82 @@ Mexico - SAT CFDI on Purchase Orders
 
 |badge1| |badge2| |badge3| |badge4| |badge5|
 
-This module links the CFDIs downloaded from the SAT by ``l10n_mx_sat``
-with purchase orders.
+This module reconciles the CFDIs downloaded from the SAT by
+``l10n_mx_sat`` with purchase orders and bills them.
 
-A new **Bill from SAT** button on confirmed purchase orders opens a
-wizard listing the received CFDIs of the vendor that are not yet linked
-to a vendor bill. Once a CFDI is selected, its concepts are shown and
-mapped to the lines of the purchase orders (several orders of the same
-vendor can be billed from one CFDI), so the vendor bill is created with
-the quantities, prices and discounts of the CFDI on the lines of the
-orders. The XML is attached to the bill, so the standard CFDI import of
-the accounting app can process it, and the SAT document keeps a
-reference to the bill so it cannot be used twice.
+The concepts of a received CFDI (invoice, type I, or credit note, type
+E) are saved the first time they are reviewed, and each concept is
+matched with one or several purchase order lines, with its quantity in
+the unit of the line. A concept can be split among several lines and
+several concepts can go to the same line. The matches are saved, so the
+work can be resumed later, and the quantity matched with a line by every
+CFDI never exceeds its quantity pending to bill (billed, for a credit
+note).
 
-The module also provides the abstract model
-``l10n_mx_sat.document.selector.mixin`` so other modules can offer the
-same CFDI selection on their own records.
+Once every concept is matched, the vendor bill (or the credit note) is
+created in draft from the matches: one line per match linked to its
+purchase order line, with the unit, quantity and price of the CFDI and
+its XML attached. The SAT document keeps a reference to the bill so it
+cannot be used twice.
+
+Besides matching line by line, a CFDI can be billed against whole
+purchase orders, its concepts can be billed without purchase order, and
+it can be linked to a bill captured by hand. Everything is done in one
+screen, which also works on a phone.
+
+API of the screen (for developers)
+----------------------------------
+
+The reconciliation screen calls these methods of
+``l10n_mx_sat.document``:
+
+- ``get_purchase_documents(partner_id, domain, limit, offset)``: a page
+  of the CFDIs of the vendor received by the current company, newest
+  first, with their state: *Not matched*, *Partially matched*, *Ready to
+  bill* or *Billed*.
+- ``get_purchase_concepts()``: the concepts of the CFDI, with their unit
+  and their matched and pending quantities. A concept is matched when
+  what is left of it is less than half the smallest quantity its
+  purchase order lines can take: 13 pieces matched with a line in dozens
+  are 1.08 dozens.
+- ``get_purchase_lines()``: the purchase order lines of the vendor in
+  the currency of the CFDI with a quantity pending to bill (billed, for
+  a credit note), oldest order first, with what is left after the
+  matches of other CFDIs, plus the lines of the matches of the CFDI,
+  billed ones included.
+- ``action_purchase_match(concept_ids, purchase_line_ids)``: each
+  concept, in order, fills the lines, in order, with its pending
+  quantity.
+- ``action_purchase_suggest()``: matches the pending concepts, as
+  suggestions, with the lines found by ``NoIdentificacion`` (the
+  **Internal Reference** of the product or its **Vendor Product Code**),
+  else by description (the description of the line, the name of the
+  product or its **Vendor Product Name**, ignoring case and accents),
+  else with the only line with the same unit price. Among several lines,
+  the ones with the same unit price go first, then the oldest order.
+- ``action_purchase_unmatch(match_ids, concept_ids, purchase_line_ids)``:
+  removes the draft matches of the CFDI given by id, every match of the
+  concepts given and every match of the purchase order lines given (a
+  match in any of them goes). An empty list removes nothing; with no
+  argument at all, every draft match of the CFDI goes. The matches are
+  read and their quantity changed directly on
+  ``l10n_mx_sat.purchase.match``.
+- ``action_purchase_create_bill()``: creates the bill (a credit note for
+  a CFDI of type E) when every concept is matched. The purchase orders
+  are its origin, the series and folio of the CFDI its reference and the
+  date of the CFDI its bill date. A billed match can no longer be
+  changed nor removed. It also bills the concepts without purchase order
+  or, for a whole CFDI, what is pending of its purchase orders.
+- ``action_purchase_set_no_purchase(concept_ids, no_purchase)``: bills
+  the concepts without purchase order, or matches them again.
+- ``action_purchase_set_orders(order_ids)`` and
+  ``get_purchase_full_amounts()``: the purchase orders of a whole CFDI
+  (none to match it by lines again), and the totals of what is pending
+  of them and of the CFDI.
+- ``get_purchase_bills(limit)`` and
+  ``action_purchase_link_bill(move_id, force)``: the bills of the vendor
+  without CFDI and the link of the CFDI to one of them (``force`` for a
+  total beyond the tolerance).
 
 .. IMPORTANT::
    This is an alpha version, the data model and design can change at any time without warning.
@@ -68,46 +128,250 @@ Configure the FIEL credentials and the download of received CFDIs in
 The vendor must have the RFC of the CFDI issuer in its **Tax ID** field,
 and the company RFC must match the receiver of the CFDI.
 
+Access rights
+-------------
+
+Give the users who reconcile the CFDIs the group **Reconcile SAT CFDIs
+with Purchases** (**Accounting > SAT CFDIs** in the user form). It lets
+them read the received invoices and credit notes downloaded from the SAT
+and their concepts, mark the concepts billed without purchase order, and
+create, change and remove the matches of their companies.
+
+To read the purchase orders and create the vendor bills they also need
+one of these groups, depending on who reconciles in the company:
+
+- **Purchase > User**, for the purchasing team;
+- **Accounting > Invoicing** (*Billing*), for accounts payable.
+
+Settings
+--------
+
+In **Purchase > Configuration > Settings > Invoicing > Bills from SAT
+CFDIs** set, for each company:
+
+- **Total tolerance** (1.00 by default): the largest difference with the
+  total of a CFDI for an existing bill to match it (it is listed as
+  *Same total*), for a whole CFDI to be ready to bill against its
+  purchase orders, and for linking the CFDI to a bill without asking to
+  confirm.
+- **Price tolerance (%)**: a concept is highlighted, and noted in the
+  chatter of the bill, when its unit price differs from the one of the
+  purchase order line by more than this percentage. The bill always
+  takes the price of the CFDI.
+- **Learn vendor codes**: when a CFDI is billed, the
+  ``NoIdentificacion`` of each concept is kept as the **Vendor Product
+  Code** of the vendor pricelist of the product, so the next CFDI with
+  that code is suggested alone.
+
 Usage
 =====
 
-1. Open a confirmed purchase order and click **Bill from SAT**.
-2. The **SAT CFDIs** tab lists the received CFDIs of the vendor that are
-   pending to bill: folio, date, issuer, total, currency and SAT status.
-   Only CFDIs in the currency of the order, not cancelled and not linked
-   to another bill are proposed. When exactly one CFDI matches the
-   orders total it comes pre-selected.
-3. Tick the CFDI that corresponds to the order. The **Concepts** tab
-   shows one line per concept of the CFDI (vendor code, description, SAT
-   product code, quantity, SAT unit, unit price, amount, discount and
-   taxes) and proposes the purchase order line it corresponds to,
-   looking for, in this order: the ``NoIdentificacion`` of the concept
-   equal to the internal reference of the product or to its vendor code,
-   the description equal to the one of the line or of the product
-   (ignoring case and accents), and a single line with the same unit
-   price. When several lines match, the one of the oldest order with a
-   pending quantity wins.
-4. When the CFDI covers several purchase orders, add them in **Purchase
-   Orders** (only confirmed orders of the same vendor and currency with
-   something to bill are offered); the concepts without line are
-   proposed again on the new orders.
-5. Review the mapping: change the **Purchase Order Line** of a concept
-   or its **Quantity to Bill** (the CFDI quantity, converted to the unit
-   of the order line when the SAT unit code is known). The quantities to
-   bill cannot exceed the pending quantity of each order line. A concept
-   without order line blocks the creation of the bill unless **Allow
-   concepts without order** is ticked and a product is selected on it;
-   it is then billed as a free line.
-6. Click **Create Bill**. The vendor bill is created in draft with one
-   line per concept (product, taxes and analytic distribution of the
-   order line; quantity, unit price and discount of the CFDI), the
-   orders as origin, the CFDI serie and folio as reference, its date as
-   bill date and the XML attached. A warning is shown in the wizard when
-   the amount to bill differs from the CFDI subtotal, and a note is
-   posted in the bill when its total differs from the CFDI total.
+Open **Purchase > Orders > Reconcile SAT CFDIs** or **Accounting >
+Vendors > Reconcile SAT CFDIs**. The **Reconcile SAT CFDIs** button of a
+confirmed purchase order, the **SAT CFDIs** button of a vendor and the
+**Reconcile with Purchases** button of a received invoice or credit note
+in **SAT > Documents** open the screen on that vendor (and on that
+CFDI).
+
+1. Choose the **Vendor**. Its CFDIs received by the current company are
+   listed newest first, 20 at a time (**Show 20 more**), with their
+   state: *Not matched*, *Partial*, *Ready* or *Billed*. Search them by
+   folio (with or without its series: ``A-1052`` or ``A 1052``), UUID,
+   issue date or total, as you type, and filter them by **Not billed**
+   (on by default), **Invoices (I)**, **Credit notes (E)** and **Last 90
+   days**.
+2. Click a CFDI. Its concepts are on the left, with their quantity, unit
+   price and what is pending to match; the purchase order lines of the
+   vendor it can take are on the right (the billed ones, for a credit
+   note), with what is pending of each. Click the purchase orders above
+   the lines to hide or show their lines.
+3. Check one or several concepts and one or several lines and click
+   **Match**: each concept, in order, fills the lines, in order. A line
+   whose unit does not convert to the unit of a checked concept is
+   flagged, and matching them asks to confirm: the bill takes the
+   quantity and price of the CFDI in the unit of the line. **Suggest
+   matches** matches the pending concepts with the lines found by code,
+   description or price.
+4. The matches are listed below with the quantity to bill, in the unit
+   of the line, the purchase order and line, its amount and what to
+   review (a different unit price or a unit that does not convert).
+   Suggestions are tagged *Suggested*. Change the quantity to bill in
+   place. Uncheck **Apply** to undo a match: it stays in its row, struck
+   through, to check it again and apply it back; or click **Remove**.
+   Unchecking a matched concept or a line the CFDI takes entirely undoes
+   their matches.
+5. Once every concept is matched (*Ready*), click **Create bill**
+   (**Create credit note** for a CFDI of type E) to open the draft bill.
+   Errors of the server are shown in a dialog.
+
+The progress is saved as it is made: the matches of a CFDI are kept
+until it is billed. The vendor and the CFDI are kept in the address of
+the page, so a reload or the **Back** button of the browser opens them
+again.
+
+On a phone
+----------
+
+On a narrow screen (a phone) the screen shows one section at a time, in
+tabs: **CFDIs**, **Concepts** (with the concepts done of the total, e.g.
+*1/3*), **PO lines** and **Summary** (the matches, the bills to link and
+the totals of a whole CFDI). Opening a CFDI goes to its concepts. Each
+action is in the tab it applies to: **Suggest matches** in **Concepts**,
+**Whole CFDI against POs** in **PO lines** and **Link to an existing
+bill** in **Summary**; each one opens the tab it fills. Check the
+concepts, go to **PO lines**, check the lines and click **Match** in the
+panel at the bottom, which shows how many of each are chosen. **Create
+bill** stays at the top of the page.
+
+Other ways to bill a CFDI
+-------------------------
+
+- **Add without PO**, under the state of a concept not matched: the
+  concept is billed without purchase order line (*Without PO*). The bill
+  line takes the product of its vendor code (``NoIdentificacion`` in the
+  **Vendor Product Code** of a product of the vendor, as learned when
+  billing), if any, the quantity and price of the CFDI and the taxes of
+  the XML; its account is the one of the product, or the expense account
+  of the journal without product, as any bill line. **Match with a PO**
+  takes it back. The CFDI is *Ready* once every concept is matched or
+  without PO. A CFDI with only concepts without PO is billed to the
+  vendor of its RFC, without origin.
+- **Whole CFDI against POs**, when the CFDI and the orders do not have
+  the same detail (an order of many lines billed with one concept, or
+  the other way around): check one or several purchase orders of the
+  vendor. The bill takes what is pending to bill of their lines (less
+  the draft matches of other CFDIs), at the prices and taxes of the
+  orders, as the **Create Bill** button of a purchase order does. The
+  total of the CFDI and of what is pending are shown: they must not
+  differ by more than the **Total tolerance** of the company (1.00 by
+  default): until then the CFDI is not *Ready* and **Create bill** is
+  disabled. A difference of the untaxed amount with the CFDI
+  (``SubTotal`` less ``Descuento``) within that tolerance goes in a line
+  apart, *Difference with the CFDI*, in the account and with the taxes
+  of the line of largest amount, only when it brings the total of the
+  bill closer to the one of the CFDI: not when the taxes differ (a CFDI
+  with IEPS or without IVA); a difference left is noted in the chatter
+  of the bill. The total of the bill created is checked again: beyond
+  the tolerance, nothing is billed. A CFDI is billed either whole or by
+  lines: the button is disabled while the CFDI has matches or concepts
+  without PO, and **Match by lines** drops the orders chosen. Credit
+  notes are always matched by lines.
+- **Link to an existing bill**, for a bill captured by hand: it lists
+  the bills (credit notes, for a CFDI of type E) of the vendor in the
+  currency of the CFDI, not cancelled and without SAT CFDI, the ones
+  with the reference of the CFDI (its series and folio, or its UUID)
+  first, then the closest by total, then by date, telling whether their
+  reference is the one of the CFDI and whether their total is within the
+  tolerance. **Link** attaches the XML of the CFDI to the bill, imported
+  as for a bill created from the CFDI, without changing its lines; a
+  total beyond the tolerance asks to confirm, even with the same
+  reference, and is noted in the chatter. With
+  ``l10n_mx_sat_vendor_bill``, a bill with the UUID of another CFDI is
+  not listed, and a bill that already has the UUID of the CFDI comes
+  first: the CFDI is linked to it, not to another bill nor billed apart,
+  and its XML is not attached again. That UUID is unique, cancelled
+  bills included: a cancelled bill with it must be reset to draft, and
+  the CFDI linked to it. The draft matches, the concepts without PO and
+  the orders of a whole CFDI are dropped: the bill is the one of the
+  CFDI, and they would keep the purchase order lines reserved. A link
+  cannot be undone from the screen: cancelling (or removing) the bill
+  releases the CFDI, as any bill of a CFDI.
+
+A credit note (type E) is matched with the billed purchase order lines:
+it can take what is billed less what is credited, draft credit notes and
+the draft matches of other credit notes included. When its
+``CfdiRelacionados`` names the CFDI of a bill already linked, **Suggest
+matches** looks first in the lines of that bill, and the credit note
+reverses it.
+
+When ``product_unspsc`` is installed, the quantity and the unit price of
+a concept are converted from its SAT unit (``ClaveUnidad``) to the unit
+of the purchase order line to match it. The bill keeps the unit,
+quantity and price of the CFDI, so its amounts are the ones of the XML:
+when a concept is split among several lines, the last one takes the rest
+of its quantity.
+
+The taxes of the bill come from the XML, not from the purchase order:
+
+- Each tax of a concept takes the active purchase tax of the company
+  with the same SAT tax, factor type and rate (``l10n_mx_tax_type``,
+  ``l10n_mx_factor_type``; withholdings negative). With several
+  equivalent taxes, the one of the purchase order line wins, then the
+  one of lowest sequence: with two "ISR -10%" taxes, a line that has
+  "ISR -10% Fees" keeps it, and a line without any takes the first one
+  in the list of taxes. A concept without taxes in the CFDI goes without
+  taxes.
+- The equivalent tax is taken only when its amount over the line
+  reproduces the ``Importe`` of the XML (one cent off at most): an IEPS
+  that goes in the base of the IVA in Odoo but not in the CFDI (or the
+  other way around), or with another base, does not.
+- A tax without equivalent (an IEPS by quota, an archived tax, one that
+  does not reproduce the XML) goes in a line apart, in the account of
+  the product, with the IVA when the IVA base of the CFDI takes it. A
+  note in the chatter of the bill lists those taxes by concept.
+- When the IVA base is lower than the amount of the concept (the IEPS
+  within the price of the fuel), the product line keeps the quantity and
+  price of the CFDI with a discount that leaves its subtotal at the
+  base, and the rest goes in a line apart without taxes.
+
+The lines apart have no purchase order line: they do not change the
+billed quantities of the order.
+
+Cancelling a bill with a CFDI checks the status of the CFDI in the SAT
+(with the FIEL of the company; the last known status when it cannot be
+checked). A CFDI still valid asks to confirm the cancellation. Once the
+bill is cancelled or removed, the CFDI is unlinked from it and its
+matches go back to draft, so a valid CFDI can be billed again.
 
 The **Not billed** filter of **SAT > Documents** lists the received
 CFDIs that still have no vendor bill.
+
+Known issues / Roadmap
+======================
+
+- Unlinking a CFDI from the existing bill it was linked to, keeping the
+  bill: today only cancelling or removing the bill releases the CFDI.
+- A bill is created from a single CFDI: several CFDIs cannot be billed
+  in one bill nor in batch from the list of SAT documents.
+- ``purchase`` rounds the quantity each bill adds to the purchase order
+  line when it is in another unit or has more decimals than "Product
+  Unit" (13 pieces add 1.09 dozens): the line ends over-invoiced (2.01
+  of 2) and the order never reaches "Fully Billed". A CFDI whose
+  quantity is not exact in the line accepts one unit of precision left
+  to match when the line has nothing free (billed and draft matches of
+  every CFDI take its quantity) and the rounding has a source: something
+  already billed (credited, for a credit note) or draft matches of other
+  CFDIs not exact in the line. Its draft match is reduced by that unit
+  when other CFDI of the line is billed first. With many small
+  deliveries that match less than they bill (1 piece matches 0.08 dozens
+  and bills 0.09) the gap grows 0.01 per bill and the last CFDIs cannot
+  be matched. Raise the precision of "Product Unit", or bill the whole
+  CFDI against its purchase orders.
+- The bill keeps the quantities of the CFDI with up to 6 decimals while
+  it is edited and posted, but typing a quantity in the bill rounds it
+  to the precision of "Product Unit". A ``ValorUnitario`` with more
+  decimals than the precision of "Product Price" is billed rounded up to
+  that precision (or at its ``Importe`` by unit rounded up, when the
+  quantity at that price falls short of an ``Importe`` rounded up), with
+  a discount that keeps the subtotal of the XML: the bill matches the
+  CFDI, but its lines show a price and a discount the CFDI does not
+  have. Raise the precision of "Product Price" for vendors that use more
+  decimals.
+- The taxes of a concept split among several purchase order lines are
+  computed line by line: they can differ by 0.01 from the ones of the
+  XML.
+- A tax by quota (``TipoFactor="Cuota"``) always goes in a line apart:
+  the purchase taxes of Odoo have no equivalent for a quota that changes
+  every week.
+- The status of the CFDI is checked with the FIEL of the company:
+  without it the cancellation relies on the last known status. The check
+  and the release of the CFDI on cancellation belong to any bill linked
+  to a SAT CFDI and could move to ``l10n_mx_sat_vendor_bill``.
+- Only the cancel button (``button_cancel``) and removing the bill
+  release its CFDI: writing ``state`` directly
+  (``write({"state": "cancel"})``, an import, a server action) leaves
+  the CFDI linked to the cancelled bill. Reset the bill to draft and
+  cancel it with the button to release it.
 
 Bug Tracker
 ===========
@@ -130,9 +394,9 @@ Authors
 Contributors
 ------------
 
-- ``Jarsa <https://www.jarsa.com>``\ \_\_:
+- `Jarsa <https://www.jarsa.com>`__:
 
-  - Alan Ramos alan.ramos@jarsa.com
+  - Alan Ramos <alan.ramos@jarsa.com>
 
 Maintainers
 -----------
