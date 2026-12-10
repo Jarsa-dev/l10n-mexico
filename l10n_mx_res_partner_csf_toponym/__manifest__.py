@@ -3,7 +3,7 @@
 {
     "name": "Contact CSF for Mexico - Toponyms",
     "summary": "Fill the ZIP location of a contact from its CSF",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.1.0",
     "license": "AGPL-3",
     "website": "https://github.com/OCA/l10n-mexico",
     "author": "Jarsa,Odoo Community Association (OCA)",
