@@ -1,10 +1,16 @@
 import {
+    ActionPlugin,
+    standardActionServiceProps,
+} from "@web/webclient/actions/action_plugin";
+import {
     Component,
     onMounted,
+    onPatched,
     onWillStart,
-    useEffect,
-    useRef,
-    useState,
+    proxy,
+    signal,
+    usePlugin,
+    useProps,
 } from "@odoo/owl";
 import {currencies, formatCurrency} from "@web/core/currency";
 import {
@@ -18,11 +24,12 @@ import {
 import {ConfirmationDialog} from "@web/core/confirmation_dialog/confirmation_dialog";
 import {KeepLast} from "@web/core/utils/concurrency";
 import {Layout} from "@web/search/layout";
+import {NotificationPlugin} from "@web/core/notifications/notification_plugin";
 import {RecordSelector} from "@web/core/record_selectors/record_selector";
+import {UIPlugin} from "@web/core/ui/ui_plugin";
 import {_t} from "@web/core/l10n/translation";
 import {formatFloat} from "@web/core/utils/numbers";
 import {registry} from "@web/core/registry";
-import {standardActionServiceProps} from "@web/webclient/actions/action_service";
 import {useDebounced} from "@web/core/utils/timing";
 import {useService} from "@web/core/utils/hooks";
 import {useSetupAction} from "@web/search/action_hook";
@@ -62,23 +69,26 @@ function getPairKey(match) {
 export class SatPurchaseReconcile extends Component {
     static template = "l10n_mx_sat_purchase.Reconcile";
     static components = {Layout, RecordSelector};
-    static props = {...standardActionServiceProps};
     // Same path as the action: a reload of the page passes the URL in params
     static path = "sat-purchase-reconcile";
     static displayName = _t("Reconcile SAT CFDIs");
 
+    props = useProps(standardActionServiceProps);
+    vendorRef = signal.ref();
+    matchesRef = signal.ref();
+
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.dialog = useService("dialog");
-        this.notification = useService("notification");
+        this.notification = usePlugin(NotificationPlugin);
         // On a phone (``ui.isSmall``) the sections go in tabs
-        this.ui = useState(useService("ui"));
+        this.ui = usePlugin(UIPlugin);
         const context = this.props.action.context || {};
         // Breadcrumbs restore the local state; a reload of the page, the URL
         const restored = this.props.state || {};
         const params = this.props.action.params || {};
-        this.state = useState({
+        this.state = proxy({
             partnerId:
                 restored.partnerId ||
                 params.partner_id ||
@@ -120,22 +130,20 @@ export class SatPurchaseReconcile extends Component {
         // user unchecks or checks again keeps its row
         this.rowOrder = [];
         this.loadSearch = useDebounced(() => this.loadDocuments(), SEARCH_DELAY);
-        this.vendorRef = useRef("vendor");
-        this.matchesRef = useRef("matches");
         // Set by showMatches: the matches are revealed once rendered
         this.revealPending = false;
-        useEffect(() => {
+        const afterRender = () => {
             if (this.revealPending) {
                 this.revealPending = false;
                 this.revealMatches();
             }
-        });
-        useEffect(() => {
             // The selector has no prop to name its input
-            this.vendorRef.el
+            this.vendorRef()
                 ?.querySelector("input")
                 ?.setAttribute("aria-labelledby", "l10n_mx_sat_purchase_vendor_label");
-        });
+        };
+        onMounted(afterRender);
+        onPatched(afterRender);
         useSetupAction({
             getLocalState: () => ({
                 partnerId: this.state.partnerId,
@@ -473,7 +481,7 @@ export class SatPurchaseReconcile extends Component {
     // ------------------------------------------------------------------
 
     get isSmall() {
-        return this.ui.isSmall;
+        return this.ui.isSmall();
     }
 
     get tabs() {
@@ -709,7 +717,7 @@ export class SatPurchaseReconcile extends Component {
         return _t("%(pending)s of %(available)s %(uom)s", {
             pending: this.formatQuantity(line.qty_pending),
             available: this.formatQuantity(line.qty_available),
-            uom: line.product_uom_id[1],
+            uom: line.uom_id[1],
         });
     }
 
@@ -791,8 +799,8 @@ export class SatPurchaseReconcile extends Component {
 
     getLineLabel(line) {
         return this.isLineDone(line)
-            ? _t("Undo the matches of %s", line.name)
-            : _t("Choose %s", line.name);
+            ? _t("Undo the matches of %s", line.label)
+            : _t("Choose %s", line.label);
     }
 
     get orders() {
@@ -871,7 +879,7 @@ export class SatPurchaseReconcile extends Component {
                 concept,
                 line,
                 lineLabel: line
-                    ? `${line.order_id[1]} · ${line.name}`
+                    ? `${line.order_id[1]} · ${line.label}`
                     : row.purchase_line_id[1],
                 editable: this.isEditable && row.applied && row.state === "draft",
                 review: this.getReview(row, concept, line),
@@ -893,7 +901,7 @@ export class SatPurchaseReconcile extends Component {
             warnings.push(
                 _t("The unit %(cfdi)s does not convert to %(order)s", {
                     cfdi: concept.unit_name || concept.unit_code,
-                    order: line.product_uom_id[1],
+                    order: line.uom_id[1],
                 })
             );
         }
@@ -1001,8 +1009,8 @@ export class SatPurchaseReconcile extends Component {
                         _t("%(concept)s (%(cfdi)s) with %(line)s (%(order)s)", {
                             concept: concept.description,
                             cfdi: concept.unit_name || concept.unit_code,
-                            line: line.name,
-                            order: line.product_uom_id[1],
+                            line: line.label,
+                            order: line.uom_id[1],
                         })
                     );
                 }
@@ -1058,16 +1066,20 @@ export class SatPurchaseReconcile extends Component {
      * when they are in sight, and shows their first rows otherwise.
      */
     revealMatches() {
-        this.matchesRef.el?.scrollIntoView({block: "nearest"});
+        this.matchesRef()?.scrollIntoView({block: "nearest"});
     }
 
     /**
-     * Reveal the matches once the CFDI reloaded is rendered.
+     * Reveal the matches: right away if they are shown (always on wide
+     * screens, which have no tabs), otherwise once their tab is rendered.
      */
     showMatches() {
-        this.state.tab = "summary";
+        if (!this.isSmall || this.state.tab === "summary") {
+            this.revealMatches();
+            return;
+        }
         this.revealPending = true;
-        this.render();
+        this.state.tab = "summary";
     }
 
     async suggest() {

@@ -20,6 +20,10 @@ registry.category("web_tour.tours").add("l10n_mx_sat_purchase_reconcile", {
             trigger: ".o_l10n_mx_sat_purchase_concept:contains(Service)",
         },
         {
+            content: "The purchase order line shows its product",
+            trigger: ".o_l10n_mx_sat_purchase_line:contains(SRV-001)",
+        },
+        {
             content: "Suggest the matches",
             trigger: ".o_l10n_mx_sat_purchase_suggest:enabled",
             run: "click",

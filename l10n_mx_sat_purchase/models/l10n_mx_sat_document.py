@@ -59,8 +59,7 @@ BILL_FIELDS = ["display_name", "ref", "invoice_date", "amount_total", "state"]
 PURCHASE_LINE_FIELDS = [
     "order_id",
     "product_id",
-    "name",
-    "product_uom_id",
+    "uom_id",
     "price_unit",
     "qty_invoiced",
     "qty_to_invoice",
@@ -269,6 +268,7 @@ class L10nMxSatDocument(models.Model):
         result = []
         for line, values in zip(lines, lines.read(PURCHASE_LINE_FIELDS), strict=True):
             values.update(
+                label=line._l10n_mx_sat_get_label(),
                 qty_available=pending[line] + matched[line],
                 qty_matched=matched[line],
                 qty_pending=pending[line],
@@ -317,12 +317,7 @@ class L10nMxSatDocument(models.Model):
         )
         lines = self._get_purchase_lines()
         pending = self._get_purchase_line_pending(lines)
-        lines = lines.filtered(
-            lambda line: float_compare(
-                pending[line], 0, precision_rounding=line.product_uom_id.rounding
-            )
-            > 0
-        )
+        lines = lines.filtered(lambda line: line.uom_id.compare(pending[line], 0) > 0)
         related = lines & self._get_related_bills().invoice_line_ids.purchase_line_id
         matches = self.env["l10n_mx_sat.purchase.match"]
         for concept in concepts:
@@ -347,9 +342,11 @@ class L10nMxSatDocument(models.Model):
         matches = self.purchase_match_ids.filtered(lambda m: m.state == "draft")
         if any(ids is not None for ids in (match_ids, concept_ids, purchase_line_ids)):
             matches = matches.filtered(
-                lambda m: m.id in (match_ids or [])
-                or m.concept_id.id in (concept_ids or [])
-                or m.purchase_line_id.id in (purchase_line_ids or [])
+                lambda m: (
+                    m.id in (match_ids or [])
+                    or m.concept_id.id in (concept_ids or [])
+                    or m.purchase_line_id.id in (purchase_line_ids or [])
+                )
             )
         lines = matches.purchase_line_id
         matches.unlink()
@@ -490,10 +487,9 @@ class L10nMxSatDocument(models.Model):
         fiscal folio of the CFDI (see ``_get_fiscal_folio_fields``) first,
         then the ones with its reference, then the closest by total, then by
         date. Extension point."""
-        Move = self.env["account.move"]
 
         def field(name):
-            return Move._field_to_sql(query.table, name, query)
+            return query.table[name]
 
         return [
             *(
@@ -672,10 +668,7 @@ class L10nMxSatDocument(models.Model):
         return {
             line: quantity
             for line, quantity in self._get_purchase_line_pending(lines, drafts).items()
-            if float_compare(
-                quantity, 0, precision_rounding=line.product_uom_id.rounding
-            )
-            > 0
+            if line.uom_id.compare(quantity, 0) > 0
         }
 
     def _get_full_purchase_ready(self):
@@ -702,7 +695,7 @@ class L10nMxSatDocument(models.Model):
             pending = document._get_full_purchase_quantities(
                 drafts,
                 lines.browse().union(
-                    *(lines_by_order[order] for order in document.purchase_order_ids)
+                    lines_by_order[order] for order in document.purchase_order_ids
                 ),
             )
             if pending and document._is_within_total_tolerance(
@@ -1043,7 +1036,7 @@ class L10nMxSatDocument(models.Model):
                 if status not in statuses:
                     raise ValueError(f"Unknown status: {result.get('estado')!r}")
                 document._sat_write({"sat_status": status})
-            except Exception as error:  # pylint: disable=broad-except
+            except Exception as error:  # noqa: BLE001  # pylint: disable=broad-except
                 _logger.warning(
                     "The status of the CFDI %s could not be checked in the SAT: %s",
                     document.uuid,
@@ -1345,7 +1338,7 @@ class L10nMxSatDocument(models.Model):
                 concept, concept_taxes, candidates, base, currency
             )
             plans[concept] = {
-                "taxes": Tax.union(*(tax for __, tax in chosen)),
+                "taxes": Tax.union((tax for __, tax in chosen)),
                 "discount": (1 - base / gross) * 100 if gross else 0,
                 "apart": untaxed + apart,
                 "missing": [
@@ -1385,7 +1378,7 @@ class L10nMxSatDocument(models.Model):
             ),
         )
         for subset in subsets:
-            taxes = Tax.union(*(tax for __, tax in subset))
+            taxes = Tax.union((tax for __, tax in subset))
             iva_taxes = taxes.filtered(
                 lambda tax: tax.l10n_mx_tax_type == "iva" and tax.amount >= 0
             )
@@ -1442,11 +1435,12 @@ class L10nMxSatDocument(models.Model):
         if cfdi_tax["withheld"]:
             rate = -rate
         taxes = company_taxes.filtered(
-            lambda tax: tax.l10n_mx_tax_type
-            == CFDI_TAX_CODE_TO_TYPE.get(cfdi_tax["code"])
-            and tax.l10n_mx_factor_type == cfdi_tax["factor"]
-            and not tax.price_include
-            and float_compare(tax.amount, rate, precision_digits=4) == 0
+            lambda tax: (
+                tax.l10n_mx_tax_type == CFDI_TAX_CODE_TO_TYPE.get(cfdi_tax["code"])
+                and tax.l10n_mx_factor_type == cfdi_tax["factor"]
+                and not tax.price_include
+                and float_compare(tax.amount, rate, precision_digits=4) == 0
+            )
         )
         return (taxes & line_taxes)[:1] or taxes[:1]
 
@@ -1490,9 +1484,12 @@ class L10nMxSatDocument(models.Model):
         so the CFDI decoders of the localization process it; ``new`` is False
         for a bill captured before (see ``action_purchase_link_bill``). The
         last step of the bill: extend it to act on what the decoders set."""
-        move.with_context(skip_is_manually_modified=True)._extend_with_attachments(
-            move._to_files_data(attachment), new=new
-        )
+        # sudo: the decoders of the localization keep their own records of
+        # the CFDI (l10n_mx_edi.document, only for billing users since 20.0),
+        # and a buyer bills its purchase orders without accounting rights.
+        move.sudo().with_context(
+            skip_is_manually_modified=True
+        )._extend_with_attachments(move._to_files_data(attachment), new=new)
         move.message_post(attachment_ids=attachment.ids)
         attachment.write({"res_model": "account.move", "res_id": move.id})
 
@@ -1764,7 +1761,7 @@ class L10nMxSatDocument(models.Model):
         if not raw:
             return None
         try:
-            return etree.fromstring(raw, SAFE_XML_PARSER)
+            return etree.fromstring(raw.content, SAFE_XML_PARSER)
         except etree.XMLSyntaxError:
             _logger.warning(
                 "The XML of the SAT document %s cannot be parsed", self.uuid

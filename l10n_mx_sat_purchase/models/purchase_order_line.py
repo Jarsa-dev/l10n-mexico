@@ -23,12 +23,27 @@ def strip_code_prefix(description):
 class PurchaseOrderLine(models.Model):
     _inherit = "purchase.order.line"
 
+    def _l10n_mx_sat_get_label(self):
+        """Product and description of the line, as ``label`` shows them.
+
+        ``label`` looks up the vendor pricelist of each line: reading it for
+        many lines costs some queries per line.
+        """
+        self.ensure_one()
+        product = self.product_id.display_name or ""
+        name = self.name or ""
+        if not product or name.splitlines()[:1] == [product]:
+            return name or product
+        return f"{product}\n{name}" if name else product
+
     def _l10n_mx_sat_get_vendor_infos(self, vendor):
         """Vendor pricelist entries of the product for ``vendor``."""
         self.ensure_one()
         return self.product_id.seller_ids.filtered(
-            lambda s: s.partner_id.commercial_partner_id == vendor
-            and (not s.product_id or s.product_id == self.product_id)
+            lambda s: (
+                s.partner_id.commercial_partner_id == vendor
+                and (not s.product_id or s.product_id == self.product_id)
+            )
         )
 
     def _l10n_mx_sat_get_vendor_codes(self, vendor):
@@ -48,6 +63,6 @@ class PurchaseOrderLine(models.Model):
         names = [self.name, product.name, product.display_name]
         names += self._l10n_mx_sat_get_vendor_infos(vendor).mapped("product_name")
         # The line name may be "[CODE] Product\nDescription": match each part
-        names += self.name.splitlines()
+        names += (self.name or "").splitlines()
         names += [strip_code_prefix(name) for name in names]
         return {normalize_text(name) for name in names if name} - {""}

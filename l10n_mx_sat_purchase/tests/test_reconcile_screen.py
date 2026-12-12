@@ -184,6 +184,8 @@ class ReconcileLayoutMixin(PurchaseMatchCommon):
                 "side_by_side": "true" if side_by_side else "false",
                 "phone": "true" if phone else "false",
             },
+            # The web client reloads the page once in the language of the user
+            ready="!!document.querySelector('.o_l10n_mx_sat_purchase_reconcile')",
             login="admin",
         )
 

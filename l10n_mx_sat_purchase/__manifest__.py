@@ -3,7 +3,7 @@
 
 {
     "name": "Mexico - SAT CFDI on Purchase Orders",
-    "version": "19.0.3.0.0",
+    "version": "20.0.1.0.0",
     "category": "Accounting/Localizations",
     "summary": "Reconcile the CFDIs downloaded from the SAT with purchase "
     "orders and bill them",
@@ -13,7 +13,7 @@
     "depends": ["purchase", "l10n_mx", "l10n_mx_sat"],
     "data": [
         "security/l10n_mx_sat_purchase_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/l10n_mx_sat_purchase_reconcile_views.xml",
         "views/l10n_mx_sat_document_views.xml",
         "views/purchase_order_views.xml",

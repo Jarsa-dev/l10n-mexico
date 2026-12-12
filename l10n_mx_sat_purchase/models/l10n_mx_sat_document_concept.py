@@ -89,7 +89,7 @@ class L10nMxSatDocumentConcept(models.Model):
         "no_purchase",
         "match_ids.quantity",
         "match_ids.invoice_line_id",
-        "match_ids.purchase_line_id.product_uom_id",
+        "match_ids.purchase_line_id.uom_id",
     )
     def _compute_qty_matched(self):
         # The state also depends on what is billed and on the drafts of other
@@ -160,11 +160,9 @@ class L10nMxSatDocumentConcept(models.Model):
             ]
         )
         products = Product.union(
-            *(
-                seller.product_id or seller.product_tmpl_id.product_variant_id
-                for seller in sellers
-                if (seller.product_code or "").strip().upper() == code
-            )
+            seller.product_id or seller.product_tmpl_id.product_variant_id
+            for seller in sellers
+            if (seller.product_code or "").strip().upper() == code
         )
         # Several products with the code: none, rather than a wrong one
         return products if len(products) == 1 else Product
@@ -192,11 +190,13 @@ class L10nMxSatDocumentConcept(models.Model):
         """State of the purchase order lines of the concepts that need the
         shortfall tolerance (see ``_get_line_states``), at once."""
         concepts = self.filtered(
-            lambda c: c.match_ids
-            and float_compare(
-                c.qty_pending, c._get_quantity_tolerance(), precision_digits=6
+            lambda c: (
+                c.match_ids
+                and float_compare(
+                    c.qty_pending, c._get_quantity_tolerance(), precision_digits=6
+                )
+                > 0
             )
-            > 0
         )
         return self._get_line_states(
             concepts.match_ids.purchase_line_id,
@@ -268,7 +268,7 @@ class L10nMxSatDocumentConcept(models.Model):
         the precision."""
         self.ensure_one()
         digits = self.env["decimal.precision"].precision_get("Product Unit")
-        return self._get_invoice_uom(line) != line.product_uom_id or (
+        return self._get_invoice_uom(line) != line.uom_id or (
             float_compare(
                 float_round(self.quantity, precision_digits=digits),
                 self.quantity,
@@ -293,8 +293,10 @@ class L10nMxSatDocumentConcept(models.Model):
             return False
         if self.document_id.voucher_type == "E":
             billed = line.invoice_lines.filtered(
-                lambda aml: aml.move_id.move_type == "in_refund"
-                and aml.parent_state != "cancel"
+                lambda aml: (
+                    aml.move_id.move_type == "in_refund"
+                    and aml.parent_state != "cancel"
+                )
             )
         else:
             billed = not float_is_zero(line.qty_invoiced, precision_digits=digits)
@@ -342,7 +344,7 @@ class L10nMxSatDocumentConcept(models.Model):
         CFDI; else the unit of the line."""
         self.ensure_one()
         uom = self._get_uom_from_unit_code()
-        line_uom = line.product_uom_id
+        line_uom = line.uom_id
         if uom and line_uom and uom != line_uom and uom._has_common_reference(line_uom):
             return uom
         return line_uom
@@ -353,7 +355,7 @@ class L10nMxSatDocumentConcept(models.Model):
         the CFDI in the unit of the line."""
         self.ensure_one()
         uom = self._get_uom_from_unit_code()
-        line_uom = line.product_uom_id
+        line_uom = line.uom_id
         return bool(uom and line_uom and not uom._has_common_reference(line_uom))
 
     def _get_invoice_quantity_and_price(self, line):
@@ -363,7 +365,7 @@ class L10nMxSatDocumentConcept(models.Model):
         self.ensure_one()
         quantity, price_unit = self.quantity, self.price_unit
         uom = self._get_invoice_uom(line)
-        line_uom = line.product_uom_id
+        line_uom = line.uom_id
         if uom != line_uom:
             converted = uom._compute_quantity(quantity, line_uom, round=False)
             if converted:
@@ -461,18 +463,19 @@ class L10nMxSatDocumentConcept(models.Model):
         """
         self.ensure_one()
         price_matches = lines.filtered(
-            lambda line: not line.currency_id.compare_amounts(
-                line.price_unit, self.price_unit
+            lambda line: (
+                not line.currency_id.compare_amounts(line.price_unit, self.price_unit)
             )
         )
         code = (self.no_identificacion or "").strip().upper()
         if code:
             matches = lines.filtered(
-                lambda line: (line.product_id.default_code or "").strip().upper()
-                == code
-                or code
-                in line._l10n_mx_sat_get_vendor_codes(
-                    line.partner_id.commercial_partner_id
+                lambda line: (
+                    (line.product_id.default_code or "").strip().upper() == code
+                    or code
+                    in line._l10n_mx_sat_get_vendor_codes(
+                        line.partner_id.commercial_partner_id
+                    )
                 )
             )
             if matches:
@@ -480,9 +483,11 @@ class L10nMxSatDocumentConcept(models.Model):
         description = normalize_text(strip_code_prefix(self.description))
         if description:
             matches = lines.filtered(
-                lambda line: description
-                in line._l10n_mx_sat_get_descriptions(
-                    line.partner_id.commercial_partner_id
+                lambda line: (
+                    description
+                    in line._l10n_mx_sat_get_descriptions(
+                        line.partner_id.commercial_partner_id
+                    )
                 )
             )
             if matches:

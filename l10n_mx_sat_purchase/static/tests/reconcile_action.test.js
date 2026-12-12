@@ -1,5 +1,5 @@
-import {Deferred, beforeEach, describe, expect, test} from "@odoo/hoot";
 import {animationFrame, mockDate, mockTimeZone, runAllTimers} from "@odoo/hoot-mock";
+import {beforeEach, describe, expect, test} from "@odoo/hoot";
 import {click, queryAllTexts} from "@odoo/hoot-dom";
 import {
     contains,
@@ -12,8 +12,8 @@ import {
     onRpc,
     patchWithCleanup,
 } from "@web/../tests/web_test_helpers";
-import {browser} from "@web/core/browser/browser";
 import {currencies} from "@web/core/currency";
+import {location} from "@web/core/browser/browser";
 import {mailModels} from "@mail/../tests/mail_test_helpers";
 import {redirect} from "@web/core/utils/urls";
 
@@ -101,8 +101,8 @@ function makeServer() {
                 id: 21,
                 order_id: [31, "P00079"],
                 product_id: [41, "Varilla"],
-                name: "Varilla corrugada",
-                product_uom_id: UNITS,
+                label: "Varilla corrugada",
+                uom_id: UNITS,
                 price_unit: 5,
                 qty_available: 10,
                 qty_matched: 0,
@@ -113,8 +113,8 @@ function makeServer() {
                 id: 22,
                 order_id: [32, "P00081"],
                 product_id: [42, "Alambre"],
-                name: "Alambre recocido",
-                product_uom_id: KG,
+                label: "Alambre recocido",
+                uom_id: KG,
                 price_unit: 9,
                 qty_available: 5,
                 qty_matched: 0,
@@ -180,7 +180,7 @@ function addMatch(conceptId, lineId, suggested = false) {
         id: server.nextMatchId++,
         // The display names the server sends: concepts have no name
         concept_id: [concept.id, `l10n_mx_sat.document.concept,${concept.id}`],
-        purchase_line_id: [line.id, line.name],
+        purchase_line_id: [line.id, line.label],
         quantity,
         price_unit: concept.price_unit,
         price_subtotal: quantity * concept.price_unit,
@@ -711,8 +711,8 @@ describe("desktop", () => {
         expect.verifySteps([`documents selectable [] 0`]);
 
         // Two clicks on "Show more" before the answer load the page once
-        const page = new Deferred();
-        server.wait = () => page;
+        const page = Promise.withResolvers();
+        server.wait = () => page.promise;
         await contains(".o_l10n_mx_sat_purchase_more").click();
         expect(".o_l10n_mx_sat_purchase_more").not.toBeEnabled();
         await click(".o_l10n_mx_sat_purchase_more");
@@ -726,9 +726,9 @@ describe("desktop", () => {
         ).toBe(25);
 
         // An older search answering last does not replace the newer one
-        const old = new Deferred();
+        const old = Promise.withResolvers();
         server.wait = (kwargs) =>
-            JSON.stringify(kwargs.domain).includes("1003") ? old : null;
+            JSON.stringify(kwargs.domain).includes("1003") ? old.promise : null;
         await contains(".o_l10n_mx_sat_purchase_search").edit("A-1003", {
             confirm: false,
         });
@@ -827,7 +827,7 @@ describe("desktop", () => {
     test("the vendor and the CFDI are kept in the URL", async () => {
         await openDocument();
         await animationFrame();
-        expect(browser.location.href).toMatch(
+        expect(location.href).toMatch(
             /\/odoo\/sat-purchase-reconcile\?partner_id=501&document_id=1$/
         );
     });
@@ -836,7 +836,7 @@ describe("desktop", () => {
         await openScreen({l10n_mx_sat_purchase_partner_id: 501});
         await animationFrame();
         expect.verifySteps([`documents selectable [] 0`]);
-        expect(browser.location.href).toMatch(
+        expect(location.href).toMatch(
             /\/odoo\/sat-purchase-reconcile\?partner_id=501$/
         );
     });
@@ -884,8 +884,8 @@ describe("desktop", () => {
         addMatch(11, 21);
         addMatch(12, 22);
         await openDocument();
-        const reload = new Deferred();
-        server.wait = () => (server.billed ? reload : null);
+        const reload = Promise.withResolvers();
+        server.wait = () => (server.billed ? reload.promise : null);
         onRpc("l10n_mx_sat.document", "action_purchase_create_bill", () => {
             server.billed = true;
         });

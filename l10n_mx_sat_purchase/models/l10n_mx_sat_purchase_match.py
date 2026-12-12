@@ -160,9 +160,7 @@ class L10nMxSatPurchaseMatch(models.Model):
         for match in self:
             line = match.purchase_line_id
             document = match.document_id
-            if float_compare(
-                match.quantity, 0, precision_rounding=line.product_uom_id.rounding
-            ) <= 0 or (
+            if line.uom_id.compare(match.quantity, 0) <= 0 or (
                 line.order_id.state != "purchase"
                 or line.display_type
                 or line.company_id != document.company_id
@@ -184,17 +182,12 @@ class L10nMxSatPurchaseMatch(models.Model):
             self.filtered(lambda m: m.state == "draft").purchase_line_id
         ).items():
             limit = line.qty_invoiced if voucher_type == "E" else line.qty_to_invoice
-            if (
-                float_compare(
-                    quantity, limit, precision_rounding=line.product_uom_id.rounding
-                )
-                > 0
-            ):
+            if line.uom_id.compare(quantity, limit) > 0:
                 values = {
                     "line": line.display_name,
                     "quantity": quantity,
                     "limit": limit,
-                    "uom": line.product_uom_id.name,
+                    "uom": line.uom_id.name,
                 }
                 if voucher_type == "E":
                     raise ValidationError(

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
     <record id="view_partner_form" model="ir.ui.view">
         <field name="name">res.partner.form.l10n_mx_sat_purchase</field>
@@ -10,7 +10,7 @@
                     class="oe_stat_button"
                     name="%(action_purchase_reconcile)d"
                     type="action"
-                    icon="fa-files-o"
+                    icon="content_copy"
                     string="SAT CFDIs"
                     context="{'l10n_mx_sat_purchase_partner_id': id}"
                     invisible="not vat"

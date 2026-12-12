@@ -427,7 +427,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.assertEqual(records[1]._get_discount_percent(), 0.0)
 
     def test_cfdi_external_entity(self):
-        raw = self.document.attachment_id.raw
+        raw = self.document.attachment_id.raw.content
         with tempfile.NamedTemporaryFile(suffix=".txt") as secret:
             secret.write(b"SECRET-OF-THE-SERVER")
             secret.flush()
@@ -591,7 +591,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.order.button_cancel()
         product = self._create_product("Wire")
         order = self._create_order(lines=[(product, 5, 10.0), (product, 5, 10.0)])
-        order.order_line[1].product_uom_id = self.env.ref("uom.product_uom_kgm")
+        order.order_line[1].uom_id = self.env.ref("uom.product_uom_kgm")
         document = self._create_document(
             "AAAAAAAA-0000-0000-0000-000000000034",
             concepts=[
@@ -627,7 +627,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         counts = []
         for number in (2, 8):
             order = self._create_order(lines=[(product, 5, 10.0)] * number)
-            order.order_line[::2].product_uom_id = kg
+            order.order_line[::2].uom_id = kg
             with self._patch_units(document, CFDI_UNITS):
                 self.env.invalidate_all()
                 count = self.env.cr.sql_log_count
@@ -680,7 +680,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
             user.group_ids = [
                 Command.link(group.id) if reconciles else Command.unlink(group.id)
             ]
-            self.env.registry.clear_cache()
+            self.env.transaction.invalidate_ormcache()
             visible = self.env["ir.ui.menu"].with_user(user)._visible_menu_ids()
             self.assertEqual(bool(set(menus.ids) & visible), reconciles)
             self.assertEqual(set(menus.ids) <= visible, reconciles)
@@ -1132,7 +1132,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.assertEqual((match.state, match.invoice_line_id), ("billed", line))
         xml = move.attachment_ids.filtered(lambda a: a.mimetype == "application/xml")
         self.assertEqual(len(xml), 1)
-        self.assertEqual(xml.raw, self.document.attachment_id.raw)
+        self.assertEqual(xml.raw.content, self.document.attachment_id.raw.content)
         self.assertCfdiReceived(move)
         # Set when l10n_mx_sat_vendor_bill is installed
         self.assertEqual(
@@ -1254,8 +1254,8 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
             self.env.ref("uom.product_uom_unit") | self.env.ref("uom.product_uom_kgm"),
         )
         self.assertBillIsCfdi(document)
-        # purchase converts the bill quantities rounding up
-        self.assertEqual(egg_line.qty_invoiced, 1.09)
+        # purchase converts the bill quantities to the unit of the line
+        self.assertEqual(egg_line.qty_invoiced, 1.08)
         self.assertEqual(steel_line_2.qty_invoiced, 1.26)
         # 1254 kg are 1.25 tons, rounded down
         other = self._create_document(
@@ -1325,28 +1325,28 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         egg_line, __, __, steel_line, __ = order.order_line[2:]
         egg_line_2 = order.order_line[0].copy({"order_id": order.id, "product_qty": 2})
         unit, kilogram = CFDI_UNITS
-        # The last CFDI of the line finds 0.01 less than it needs: purchase
-        # rounds up the quantities billed in another unit
+        # Purchase keeps the exact quantity billed in another unit: the CFDIs
+        # of the line bill it whole
         self._bill_concept(
             "AAAAAAAA-0000-0000-0000-000000000060", egg_line, 13, 10, unit
         )
-        self.assertEqual(egg_line.qty_invoiced, 1.09)
+        self.assertEqual(egg_line.qty_invoiced, 1.08)
         self._bill_concept(
             "AAAAAAAA-0000-0000-0000-000000000061", egg_line, 11, 10, unit
         )
-        self.assertEqual(egg_line.qty_invoiced, 2.01)
+        self.assertEqual(egg_line.qty_invoiced, 2.0)
         for uuid in ("62", "63", "64"):
             self._bill_concept(
                 f"AAAAAAAA-0000-0000-0000-0000000000{uuid}", egg_line_2, 8, 10, unit
             )
-        self.assertEqual(egg_line_2.qty_invoiced, 2.01)
+        self.assertEqual(egg_line_2.qty_invoiced, 2.0)
         self._bill_concept(
             "AAAAAAAA-0000-0000-0000-000000000065", steel_line, 1254, 20, kilogram
         )
         self._bill_concept(
             "AAAAAAAA-0000-0000-0000-000000000066", steel_line, 746, 20, kilogram
         )
-        self.assertEqual(steel_line.qty_invoiced, 2.01)
+        self.assertEqual(steel_line.qty_invoiced, 2.0)
 
     def test_discount_not_exact(self):
         self.order.button_cancel()
@@ -1670,7 +1670,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         with self._patch_units(document, ["uom.product_uom_unit"]):
             self.assertEqual(document.purchase_match_state, "partial")
 
-    def test_fit_nothing_left(self):
+    def test_fit_after_nearest_rounding(self):
         order = self._create_uom_order()
         line = order.order_line[2]
         unit = "uom.product_uom_unit"
@@ -1686,9 +1686,13 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.assertEqual(second.purchase_match_ids.quantity, 0.01)
         self.assertEqual(third.purchase_match_ids.quantity, 0.91)
         self._bill_document(first)
+        # Purchase rounds the 13 pieces billed (1.0833 dozens) to the nearest:
+        # the 0.01 of the second CFDI still fits
+        self.assertEqual(line.qty_to_invoice, 0.92)
         with self._patch_units(second, [unit]):
-            with self.assertRaisesText(UserError, "has nothing left to bill"):
-                second.action_purchase_create_bill()
+            second.action_purchase_create_bill()
+        self.assertEqual(second.purchase_match_ids.quantity, 0.01)
+        self.assertBillIsCfdi(second)
 
     def test_three_cfdis_one_line(self):
         order = self._create_uom_order()
@@ -1782,9 +1786,11 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         match = document.purchase_match_ids
         self.assertEqual(match.quantity, 1.08)
         # 1.09 dozens are 13.08 pieces: more than the CFDI
-        with self._patch_units(document, [unit]):
-            with self.assertRaisesText(ValidationError, "exceeds its quantity in"):
-                match.quantity = 1.09
+        with (
+            self._patch_units(document, [unit]),
+            self.assertRaisesText(ValidationError, "exceeds its quantity in"),
+        ):
+            match.quantity = 1.09
 
     def test_bill_after_other_cfdi(self):
         order = self._create_uom_order()
@@ -1800,15 +1806,16 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.assertEqual(second.purchase_match_ids.quantity, 1.08)
         with self._patch_units(second, [unit]):
             second.action_purchase_create_bill()
-        self.assertEqual(line.qty_to_invoice, 0.91)
-        # The match of the first one takes the 0.01 off and bills the CFDI
+        self.assertEqual(line.qty_to_invoice, 0.92)
+        # Purchase rounds the billed quantity to the nearest: the match of the
+        # first one fits as it is and bills the CFDI
         with self._patch_units(first, [unit]):
             self.assertEqual(first.purchase_match_state, "ready")
             first.action_purchase_create_bill()
-        self.assertEqual(first.purchase_match_ids.quantity, 0.91)
+        self.assertEqual(first.purchase_match_ids.quantity, 0.92)
         self.assertEqual(first.vendor_bill_id.invoice_line_ids.quantity, 11.0)
         self.assertBillIsCfdi(first)
-        self.assertEqual(line.qty_invoiced, 2.01)
+        self.assertEqual(line.qty_invoiced, 2.0)
 
     def test_purchase_documents_queries(self):
         self.order.button_cancel()
@@ -1829,12 +1836,13 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         for partial in (matches[:0], matches[::2], matches):
             partial.quantity = 0.5
             counts = []
-            for limit in (10, 30):
+            # The first one also reads the company
+            for limit in (10, 10, 30):
                 self.env.invalidate_all()
                 count = self.env.cr.sql_log_count
                 result = Document.get_purchase_documents(self.vendor.id, limit=limit)
                 counts.append(self.env.cr.sql_log_count - count)
-            self.assertEqual(counts[0], counts[1])
+            self.assertEqual(counts[1], counts[2])
         self.assertEqual(
             {record["purchase_match_state"] for record in result["records"]},
             {"partial"},
@@ -2497,8 +2505,14 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self._match_all(document, order)
         self.company.l10n_mx_sat_purchase_learn_vendor_code = False
         document.action_purchase_create_bill()
-        # Confirming the order added the vendor pricelist of the product
-        seller = bolt.seller_ids
+        # Vendor pricelist of the product without code
+        seller = self.env["product.supplierinfo"].create(
+            {
+                "partner_id": self.vendor.id,
+                "product_tmpl_id": bolt.product_tmpl_id.id,
+                "price": 3.0,
+            }
+        )
         self.assertFalse(seller.product_code)
         self.company.l10n_mx_sat_purchase_learn_vendor_code = True
         second = self._create_document(
@@ -2666,11 +2680,15 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
                 "l10n_mx_sat_purchase.group_sat_purchase_reconcile", group
             )
             Document = self.env["l10n_mx_sat.document"].with_user(user)
-            # An issued CFDI (e.g. a customer invoice) is none of their business
-            self.assertEqual(
-                Document.search([("id", "in", documents.ids)]),
-                self.document | credit_note,
-            )
+            # An issued CFDI (e.g. a customer invoice) is none of their business,
+            # unless l10n_mx_sat_invoice lets billing users read every CFDI
+            expected = self.document | credit_note
+            if (
+                group == "account.group_account_invoice"
+                and "l10n_mx_sat.invoice.wizard" in self.env
+            ):
+                expected |= issued
+            self.assertEqual(Document.search([("id", "in", documents.ids)]), expected)
             self.assertEqual(
                 Document.get_purchase_documents(self.vendor.id)["length"], 3
             )
@@ -3061,7 +3079,7 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.assertEqual(exact.invoice_line_ids.mapped("name"), ["Captured by hand"])
         self.assertEqual(exact.amount_total, 1650.0)
         xml = exact.attachment_ids.filtered(lambda a: a.mimetype == "application/xml")
-        self.assertEqual(xml.raw, self.document.attachment_id.raw)
+        self.assertEqual(xml.raw.content, self.document.attachment_id.raw.content)
         self.assertChatterWarns(exact, "Bill linked to the SAT CFDI")
         self.assertFalse(
             exact.message_ids.filtered(lambda m: "differs" in (m.body or ""))
@@ -3190,11 +3208,12 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         with self.assertRaisesText(UserError, message):
             self.document.action_purchase_create_bill()
         # Not named to who cannot read it
-        self.env["ir.rule"].create(
+        self.env["ir.access"].create(
             {
                 "name": "Not the cancelled bill",
                 "model_id": self.env["ir.model"]._get_id("account.move"),
-                "domain_force": f"[('id', '!=', {cancelled.id})]",
+                "operation": "r",
+                "domain": f"[('id', '!=', {cancelled.id})]",
             }
         )
         user = self._create_user(
