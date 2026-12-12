@@ -69,12 +69,11 @@ Regímenes:
 class TestContact(TransactionCase):
     def test_csf_fills_new_contact(self):
         with file_open("l10n_mx_res_partner_csf/tests/demo.pdf", "rb") as pdf:
-            csf = base64.b64encode(pdf.read())
+            csf = base64.b64encode(pdf.read()).decode()
         form = Form(self.env["res.partner"])
         form.l10n_mx_csf_file = csf
         self.assertEqual(form.vat, "OSI220401JP1")
         self.assertEqual(form.name, "OPEN SOURCE INTEGRATORS")
-        self.assertEqual(form.company_type, "company")
         self.assertEqual(form.zip, "76100")
         self.assertEqual(form.street, "AVENIDA (AV.) ANTEA 1032")
         self.assertEqual(form.street2, "JURICA")
@@ -87,10 +86,10 @@ class TestContact(TransactionCase):
     def test_csf_not_a_pdf(self):
         form = Form(self.env["res.partner"])
         with self.assertRaisesRegex(UserError, "could not be read"):
-            form.l10n_mx_csf_file = base64.b64encode(b"not a pdf")
+            form.l10n_mx_csf_file = base64.b64encode(b"not a pdf").decode()
         # A PDF that is not a CSF has no RFC.
-        with file_open("base/tests/minimal.pdf", "rb") as pdf:
-            other = base64.b64encode(pdf.read())
+        with file_open("base/tests/files/file.pdf", "rb") as pdf:
+            other = base64.b64encode(pdf.read()).decode()
         with (
             mute_logger("pdfminer.pdfpage"),
             self.assertRaisesRegex(UserError, "could not be read"),
@@ -109,7 +108,7 @@ class TestContact(TransactionCase):
             return_value=text,
         ):
             form = Form(partner)
-            form.l10n_mx_csf_file = base64.b64encode(b"%PDF")
+            form.l10n_mx_csf_file = base64.b64encode(b"%PDF").decode()
         self.assertEqual(form.vat, "GODE561231GR8")
         self.assertEqual(form.name, "Old name")
         self.assertFalse(form.street2)
@@ -123,7 +122,6 @@ class TestContact(TransactionCase):
             "Nombre de la Entidad Federativa: CIUDAD DE MEXICO\n"
         )
         vals = self.env["res.partner"]._l10n_mx_csf_prepare_values(text)
-        self.assertEqual(vals["company_type"], "person")
         self.assertEqual(vals["street"], "4")
         self.assertEqual(vals["state_id"], self.env.ref("base.state_mx_df").id)
 
@@ -131,7 +129,6 @@ class TestContact(TransactionCase):
         vals = self.env["res.partner"]._l10n_mx_csf_prepare_values(COMPANY_CSF)
         self.assertEqual(vals["vat"], "ABC010203XY4")
         self.assertEqual(vals["name"], "COMERCIAL FICTICIA")
-        self.assertEqual(vals["company_type"], "company")
         self.assertEqual(vals["zip"], "76100")
         self.assertEqual(vals["street"], "CALLE LOS ALAMOS 12 B")
         # Empty labels: the next line is another label.
@@ -170,6 +167,5 @@ class TestContact(TransactionCase):
         vals = self.env["res.partner"]._l10n_mx_csf_prepare_values(text)
         self.assertEqual(vals["vat"], "GODE561231GR8")
         self.assertEqual(vals["name"], "EMILIA GÓMEZ")
-        self.assertEqual(vals["company_type"], "person")
         self.assertEqual(vals["phone"], "442 1234567")
         self.assertEqual(vals["email"], "emilia@example.com")

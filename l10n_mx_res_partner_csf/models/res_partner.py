@@ -1,7 +1,5 @@
 # Copyright (C) 2023 Open Source Integrators
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
-import base64
-import io
 import re
 from functools import partial
 
@@ -36,7 +34,8 @@ class ResPartner(models.Model):
             "The CSF could not be read, upload the PDF issued by the SAT."
         )
         try:
-            text = extract_text(io.BytesIO(base64.b64decode(self.l10n_mx_csf_file)))
+            with self.l10n_mx_csf_file.open() as pdf:
+                text = extract_text(pdf)
         except PSException as err:
             raise UserError(error) from err
         vals = self._l10n_mx_csf_prepare_values(text)
@@ -121,7 +120,6 @@ class ResPartner(models.Model):
         return {
             "vat": vat,
             "name": name,
-            "company_type": {12: "company", 13: "person"}.get(len(vat)),
             "zip": value("Código Postal"),
             "street": " ".join(
                 filter(
