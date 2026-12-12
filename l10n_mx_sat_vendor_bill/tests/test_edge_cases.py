@@ -35,6 +35,10 @@ class TestCfdiParserEdgeCases(VendorBillTestCommon):
         journals = self.env["account.journal"].search(
             [("type", "=", "purchase"), ("company_id", "=", self.company.id)]
         )
+        # Demo data leaves draft bills, which prevent archiving the journals
+        self.env["account.move"].search(
+            [("journal_id", "in", journals.ids), ("state", "=", "draft")]
+        ).unlink()
         journals.write({"active": False})
         try:
             move = self._create_bill(

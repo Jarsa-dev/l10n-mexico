@@ -305,8 +305,8 @@ class TestCfdiParser(TransactionCase):
         """Partner should be auto-created if not found by RFC."""
         from lxml import etree
 
-        # Ensure no partner with this RFC exists
-        self.env["res.partner"].search([("vat", "=", EMISOR_RFC)]).unlink()
+        # Ensure no partner with this RFC exists (demo data uses it on entries)
+        self.env["res.partner"].search([("vat", "=", EMISOR_RFC)]).vat = False
 
         xml_bytes = self._get_iva_16_xml()
         tree = etree.fromstring(xml_bytes)
