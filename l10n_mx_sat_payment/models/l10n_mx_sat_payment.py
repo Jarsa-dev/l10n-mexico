@@ -7,7 +7,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
-from odoo.addons.base.models.res_bank import sanitize_account_number
+from odoo.addons.base.models.res_partner_bank import sanitize_account_number
 
 _logger = logging.getLogger(__name__)
 DATE_TOLERANCE = timedelta(days=3)
@@ -48,7 +48,6 @@ class L10nMxSatPayment(models.Model):
     )
     payment_id = fields.Many2one(
         comodel_name="account.payment",
-        string="Payment",
         readonly=True,
         copy=False,
         index="btree_not_null",
@@ -176,7 +175,7 @@ class L10nMxSatPayment(models.Model):
         if account:
             bank_account = self.env["res.partner.bank"].search(
                 [
-                    ("sanitized_acc_number", "=", account),
+                    ("sanitized_account_number", "=", account),
                     ("partner_id", "=", company.partner_id.id),
                 ],
                 limit=1,
@@ -198,7 +197,7 @@ class L10nMxSatPayment(models.Model):
             ("company_id", "=", self.document_id.company_id.id),
             ("partner_id", "child_of", partner.id),
             ("payment_type", "=", payment_type),
-            ("state", "in", ("in_process", "paid")),
+            ("state", "in", ("paid", "reconciled")),
             ("l10n_mx_sat_document_id", "=", False),
             ("date", ">=", self.date - DATE_TOLERANCE),
             ("date", "<=", self.date + DATE_TOLERANCE),
@@ -210,10 +209,12 @@ class L10nMxSatPayment(models.Model):
             self.env["account.payment"]
             .search(domain)
             .filtered(
-                lambda p: float_compare(
-                    p.amount, self.amount, precision_rounding=p.currency_id.rounding
+                lambda p: (
+                    float_compare(
+                        p.amount, self.amount, precision_rounding=p.currency_id.rounding
+                    )
+                    == 0
                 )
-                == 0
             )
         )
         reconciled = candidates.filtered(lambda p: p.reconciled_invoice_ids & invoices)
@@ -296,7 +297,6 @@ class L10nMxSatPaymentLine(models.Model):
     equivalence = fields.Float(digits=(16, 10), readonly=True)
     invoice_id = fields.Many2one(
         comodel_name="account.move",
-        string="Invoice",
         compute="_compute_invoice_id",
     )
 

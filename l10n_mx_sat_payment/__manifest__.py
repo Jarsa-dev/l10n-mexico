@@ -4,14 +4,14 @@
     "name": "Mexico - Payments from SAT payment complements",
     "summary": "Link or create the payments of the CFDI payment complements "
     "downloaded from the SAT",
-    "version": "19.0.1.0.1",
+    "version": "20.0.1.0.0",
     "category": "Accounting/Localizations",
     "website": "https://github.com/OCA/l10n-mexico",
     "author": "Jarsa, Odoo Community Association (OCA)",
     "license": "AGPL-3",
     "depends": ["l10n_mx_sat_invoice"],
     "data": [
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/l10n_mx_sat_payment_views.xml",
         "views/l10n_mx_sat_document_views.xml",
         "views/account_payment_views.xml",

@@ -9,6 +9,8 @@ from odoo.addons.l10n_mx_sat_invoice.tests.test_invoice_wizard import (
     TestInvoiceWizard,
 )
 
+from ..hooks import post_init_hook
+
 PAY_CONCEPT = """
 <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT"
     Descripcion="Pago" ValorUnitario="0" Importe="0" ObjetoImp="01"/>"""
@@ -37,7 +39,7 @@ class TestSatPayment(TestInvoiceWizard):
     def setUpClass(cls):
         super().setUpClass()
         cls.bank_account = cls.env["res.partner.bank"].create(
-            {"acc_number": COMPANY_CLABE, "partner_id": cls.company.partner_id.id}
+            {"account_number": COMPANY_CLABE, "partner_id": cls.company.partner_id.id}
         )
         cls.bank_journal = cls.company_data["default_journal_bank"]
         cls.bank_journal.bank_account_id = cls.bank_account
@@ -141,6 +143,14 @@ class TestSatPayment(TestInvoiceWizard):
             ],
         )
 
+    def test_post_init_hook(self):
+        document, _move = self._posted_invoice()
+        complement = self._create_complement({document: 1160})
+        complement.sat_payment_ids.sudo().unlink()
+        post_init_hook(self.env)
+        self.assertEqual(complement.sat_payment_ids.amount, 1160)
+        self.assertEqual(complement.sat_payment_ids.line_ids.uuid, document.uuid)
+
     def test_mode_none(self):
         self.company.l10n_mx_sat_payment_mode = "none"
         document, _move = self._posted_invoice()
@@ -165,7 +175,7 @@ class TestSatPayment(TestInvoiceWizard):
                 }
             ],
         )
-        self.assertIn(payment.state, ("in_process", "paid"))
+        self.assertIn(payment.state, ("paid", "reconciled"))
         self.assertEqual(payment.date.isoformat(), "2026-02-15")
         self.assertIn(complement.uuid, payment.memo)
         self.assertIn(move.payment_state, ("in_payment", "paid"))

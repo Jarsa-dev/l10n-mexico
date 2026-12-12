@@ -16,7 +16,7 @@ def post_init_hook(env):
         try:
             document._l10n_mx_sat_payment_parse(
                 etree.fromstring(
-                    document.attachment_id.with_context(bin_size=False).raw
+                    document.attachment_id.with_context(bin_size=False).raw.content
                 )
             )
         except Exception as err:  # noqa: BLE001 - one bad XML must not stop the install
