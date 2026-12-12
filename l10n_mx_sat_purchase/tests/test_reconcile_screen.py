@@ -137,6 +137,66 @@ LAYOUT_JS = """
             errors.push(`${small.length} touch targets are smaller than 44px`);
         }
     }
+    // Every product name is whole in sight, so long names that differ only
+    // at the end can be told apart; the pending quantity keeps to one line,
+    // and the lines do not scroll sideways on wide screens
+    const lineCount = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    };
+    for (const label of document.querySelectorAll(
+        ".o_l10n_mx_sat_purchase_line_label"
+    )) {
+        const cell = label.closest("td");
+        if (!label.offsetParent) {
+            continue;
+        }
+        if (cell.scrollWidth > cell.clientWidth) {
+            errors.push(`the product ${label.textContent} is cut`);
+        } else if (!%(phone)s && lineCount(label) > 2) {
+            errors.push(`the product ${label.textContent} takes more than 2 lines`);
+        }
+    }
+    for (const pending of document.querySelectorAll(
+        ".o_l10n_mx_sat_purchase_line_pending"
+    )) {
+        if (pending.offsetParent && lineCount(pending) > 1) {
+            errors.push(`the pending ${pending.textContent} is not in one line`);
+        }
+    }
+    // The date and the type of each CFDI stay together, in one line, and
+    // the search hint fits its box
+    for (const detail of document.querySelectorAll(
+        ".o_l10n_mx_sat_purchase_document_detail"
+    )) {
+        const item = detail.closest(".o_l10n_mx_sat_purchase_document");
+        if (
+            detail.offsetParent &&
+            (lineCount(detail) > 1 || item.scrollWidth > item.clientWidth)
+        ) {
+            errors.push(`the CFDI detail ${detail.textContent} does not fit`);
+        }
+    }
+    const search = document.querySelector(".o_l10n_mx_sat_purchase_search");
+    if (search?.offsetParent) {
+        const style = getComputedStyle(search);
+        const context = document.createElement("canvas").getContext("2d");
+        context.font = style.font;
+        const room =
+            search.clientWidth -
+            parseFloat(style.paddingLeft) -
+            parseFloat(style.paddingRight);
+        if (context.measureText(search.placeholder).width > room) {
+            errors.push(`the search hint ${search.placeholder} is cut`);
+        }
+    }
+    const lineTable = document
+        .querySelector(".o_l10n_mx_sat_purchase_line_pending")
+        ?.closest(".o_l10n_mx_sat_purchase_scroll");
+    if (!%(phone)s && lineTable && lineTable.scrollWidth > lineTable.clientWidth) {
+        errors.push("the purchase order lines scroll sideways");
+    }
     const removes = [...document.querySelectorAll(".o_l10n_mx_sat_purchase_remove")];
     for (const remove of removes) {
         if (rect(remove).left < 0 || rect(remove).right > window.innerWidth) {

@@ -486,6 +486,12 @@ msgid "Folio, UUID, date or amount"
 msgstr "Folio, UUID, fecha o monto"
 
 #. module: l10n_mx_sat_purchase
+#. odoo-javascript
+#: code:addons/l10n_mx_sat_purchase/static/src/reconcile_action/reconcile_action.xml:0
+msgid "Folio, UUID…"
+msgstr "Folio, UUID…"
+
+#. module: l10n_mx_sat_purchase
 #: model_terms:ir.ui.view,arch_db:l10n_mx_sat_purchase.res_config_settings_view_form
 msgid ""
 "How the CFDIs downloaded from the SAT are reconciled with purchase orders"

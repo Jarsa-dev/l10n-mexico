@@ -106,7 +106,7 @@
                     </div>
                     <div class="row g-3 align-items-start">
                         <section
-                            class="col-12 col-lg-4 col-xl-3 o_l10n_mx_sat_purchase_documents"
+                            class="col-12 col-lg-4 col-xl-2 col-xxl-3 o_l10n_mx_sat_purchase_documents"
                             t-att-class="this.getTabClass('documents')"
                             aria-labelledby="l10n_mx_sat_purchase_documents_title"
                         >
@@ -125,7 +125,8 @@
                                             id="l10n_mx_sat_purchase_search"
                                             class="form-control o_l10n_mx_sat_purchase_search"
                                             type="search"
-                                            placeholder="Folio, UUID, date or amount"
+                                            placeholder="Folio, UUID…"
+                                            title="Folio, UUID, date or amount"
                                             t-att-value="this.state.search"
                                             t-on-input="this.onSearchInput"
                                         />
@@ -197,11 +198,10 @@
                                                 <span
                                                     class="d-flex flex-wrap justify-content-between gap-1 w-100 small"
                                                 >
-                                                    <span>
-                                                        <t
-                                                            t-out="this.getDocumentDetail(document)"
-                                                        />
-                                                    </span>
+                                                    <span
+                                                        class="text-nowrap o_l10n_mx_sat_purchase_document_detail"
+                                                        t-out="this.getDocumentDetail(document)"
+                                                    />
                                                     <span
                                                         class="badge rounded-pill text-nowrap flex-shrink-0 o_l10n_mx_sat_purchase_status"
                                                         t-att-class="this.getStatus(document).className"
@@ -230,7 +230,7 @@
                             </div>
                         </section>
                         <div
-                            class="col-12 col-lg-8 col-xl-9 o_l10n_mx_sat_purchase_column"
+                            class="col-12 col-lg-8 col-xl-10 col-xxl-9 o_l10n_mx_sat_purchase_column"
                         >
                             <div class="row g-3 align-items-start">
                                 <section
@@ -490,7 +490,8 @@
                                                                     t-out="line.order_id[1]"
                                                                 />
                                                                 <td>
-                                                                    <t
+                                                                    <span
+                                                                        class="o_l10n_mx_sat_purchase_line_label"
                                                                         t-out="line.label"
                                                                     />
                                                                     <span
@@ -502,11 +503,10 @@
                                                                         t-att-aria-label="this.uomConflictLabel"
                                                                     />
                                                                 </td>
-                                                                <td class="text-end">
-                                                                    <t
-                                                                        t-out="this.getLinePending(line)"
-                                                                    />
-                                                                </td>
+                                                                <td
+                                                                    class="text-end text-nowrap o_l10n_mx_sat_purchase_line_pending"
+                                                                    t-out="this.getLinePending(line)"
+                                                                />
                                                                 <td
                                                                     class="text-end text-nowrap"
                                                                     t-out="this.formatAmount(line.price_unit)"
