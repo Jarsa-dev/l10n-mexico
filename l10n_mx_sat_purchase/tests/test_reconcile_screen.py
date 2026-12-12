@@ -69,13 +69,15 @@ LAYOUT_JS = """
     const checkActions = (names) => {
         for (const name of names) {
             const button = document.querySelector(`.o_l10n_mx_sat_purchase_${name}`);
-            const lineHeight = parseFloat(getComputedStyle(button).lineHeight);
+            // Lines of its label: its height also grows with the touch target
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const lines = new Set(
+                [...range.getClientRects()].map((r) => Math.round(r.top))
+            ).size;
             if (!button.offsetParent || !inWindow(button)) {
                 errors.push(`the button ${name} is out of sight`);
-            } else if (
-                rect(button).height >= 2 * lineHeight ||
-                button.scrollWidth > button.clientWidth
-            ) {
+            } else if (lines > 1 || button.scrollWidth > button.clientWidth) {
                 errors.push(`the label of the button ${name} does not fit`);
             }
         }
@@ -122,6 +124,18 @@ LAYOUT_JS = """
     }
     if (%(phone)s) {
         checkActions(["bills_toggle"]);
+        // Touch targets of at least 44px
+        const small = [
+            ...document.querySelectorAll(
+                ".o_l10n_mx_sat_purchase_tab, .o_l10n_mx_sat_purchase_hit, " +
+                    ".o_l10n_mx_sat_purchase_reconcile .btn"
+            ),
+        ].filter(
+            (el) => el.offsetParent && Math.min(rect(el).width, rect(el).height) < 44
+        );
+        if (small.length) {
+            errors.push(`${small.length} touch targets are smaller than 44px`);
+        }
     }
     const removes = [...document.querySelectorAll(".o_l10n_mx_sat_purchase_remove")];
     for (const remove of removes) {

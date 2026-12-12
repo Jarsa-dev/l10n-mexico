@@ -92,5 +92,22 @@
         .o_l10n_mx_sat_purchase_stack {
             @include stacked-rows;
         }
+
+        // Touch targets of at least 44px: the label around a checkbox
+        // toggles it, so it is the area to tap
+        .o_l10n_mx_sat_purchase_tab,
+        .btn {
+            min-height: 44px;
+        }
+
+        .o_l10n_mx_sat_purchase_hit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+            margin: 0;
+            cursor: pointer;
+        }
     }
 }

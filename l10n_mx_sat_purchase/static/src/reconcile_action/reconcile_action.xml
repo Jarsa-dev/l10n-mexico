@@ -296,14 +296,18 @@
                                                             t-key="concept.id"
                                                         >
                                                             <td>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    class="form-check-input"
-                                                                    t-att-checked="this.state.selectedConceptIds.includes(concept.id) or this.isConceptDone(concept)"
-                                                                    t-att-disabled="this.isBusy or this.isFullMode or concept.no_purchase or !(this.isConceptDone(concept) ? this.canUnmatch : this.isEditable)"
-                                                                    t-att-aria-label="this.getConceptLabel(concept)"
-                                                                    t-on-change="() => this.toggleConcept(concept)"
-                                                                />
+                                                                <label
+                                                                    class="o_l10n_mx_sat_purchase_hit"
+                                                                >
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        class="form-check-input"
+                                                                        t-att-checked="this.state.selectedConceptIds.includes(concept.id) or this.isConceptDone(concept)"
+                                                                        t-att-disabled="this.isBusy or this.isFullMode or concept.no_purchase or !(this.isConceptDone(concept) ? this.canUnmatch : this.isEditable)"
+                                                                        t-att-aria-label="this.getConceptLabel(concept)"
+                                                                        t-on-change="() => this.toggleConcept(concept)"
+                                                                    />
+                                                                </label>
                                                             </td>
                                                             <td>
                                                                 <div
@@ -468,14 +472,18 @@
                                                                 t-key="line.id"
                                                             >
                                                                 <td>
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        class="form-check-input"
-                                                                        t-att-checked="this.state.selectedLineIds.includes(line.id) or this.isLineDone(line)"
-                                                                        t-att-disabled="this.isBusy or this.isFullMode or (this.isLineDone(line) ? !this.canUnmatch : !this.isEditable or line.qty_pending &lt;= 0)"
-                                                                        t-att-aria-label="this.getLineLabel(line)"
-                                                                        t-on-change="() => this.toggleLine(line)"
-                                                                    />
+                                                                    <label
+                                                                        class="o_l10n_mx_sat_purchase_hit"
+                                                                    >
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            class="form-check-input"
+                                                                            t-att-checked="this.state.selectedLineIds.includes(line.id) or this.isLineDone(line)"
+                                                                            t-att-disabled="this.isBusy or this.isFullMode or (this.isLineDone(line) ? !this.canUnmatch : !this.isEditable or line.qty_pending &lt;= 0)"
+                                                                            t-att-aria-label="this.getLineLabel(line)"
+                                                                            t-on-change="() => this.toggleLine(line)"
+                                                                        />
+                                                                    </label>
                                                                 </td>
                                                                 <td
                                                                     class="text-nowrap"
@@ -702,14 +710,18 @@
                                                     t-key="row.key"
                                                 >
                                                     <td>
-                                                        <input
-                                                            type="checkbox"
-                                                            class="form-check-input o_l10n_mx_sat_purchase_apply"
-                                                            aria-label="Apply this match"
-                                                            t-att-checked="row.applied"
-                                                            t-att-disabled="this.isBusy or !(row.applied ? this.canUnmatch : this.isEditable)"
-                                                            t-on-change="() => this.toggleApply(row)"
-                                                        />
+                                                        <label
+                                                            class="o_l10n_mx_sat_purchase_hit"
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                class="form-check-input o_l10n_mx_sat_purchase_apply"
+                                                                aria-label="Apply this match"
+                                                                t-att-checked="row.applied"
+                                                                t-att-disabled="this.isBusy or !(row.applied ? this.canUnmatch : this.isEditable)"
+                                                                t-on-change="() => this.toggleApply(row)"
+                                                            />
+                                                        </label>
                                                     </td>
                                                     <td>
                                                         <t
