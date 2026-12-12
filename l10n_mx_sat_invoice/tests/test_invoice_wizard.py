@@ -199,7 +199,7 @@ class TestInvoiceWizard(AccountTestInvoicingCommon):
         self.assertEqual(document.vendor_bill_id, move)
         self.assertEqual(document.invoice_id, move)
         xml = move.message_ids.attachment_ids
-        self.assertEqual(xml.raw, document.attachment_id.raw)
+        self.assertEqual(xml.raw.content, document.attachment_id.raw.content)
         self.assertNotIn("differs", move.message_ids[:1].body)
         self.assertIn(document.uuid, move.message_ids[:1].body)
         self.assertIn("already linked", document._l10n_mx_sat_invoice_rejection())
@@ -492,7 +492,7 @@ class TestInvoiceWizard(AccountTestInvoicingCommon):
 
     def test_several_documents_and_user_access(self):
         documents = self._create_document() + self._create_document()
-        wizard, action = self._create_invoices(documents, user=self.user)
+        __, action = self._create_invoices(documents, user=self.user)
         moves = self.env["account.move"].search(action["domain"])
         self.assertEqual(len(moves), 2)
         self.assertEqual(moves.create_uid, self.user)
@@ -577,7 +577,7 @@ class TestInvoiceWizard(AccountTestInvoicingCommon):
         attachment = self.env["ir.attachment"].search(
             [("res_model", "=", "account.move"), ("res_id", "=", bill.id)]
         )
-        self.assertEqual(attachment.raw, document.attachment_id.raw)
+        self.assertEqual(attachment.raw.content, document.attachment_id.raw.content)
         self.assertIn("linked to the SAT CFDI", bill.message_ids[0].body)
         self.assertNotIn("differs", bill.message_ids[0].body)
         # A linked CFDI is no longer offered nor imported

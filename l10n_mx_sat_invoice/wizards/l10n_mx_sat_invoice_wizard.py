@@ -28,7 +28,6 @@ class L10nMxSatInvoiceWizard(models.TransientModel):
     )
     journal_id = fields.Many2one(
         comodel_name="account.journal",
-        string="Journal",
         required=True,
         compute="_compute_journal_id",
         precompute=True,
@@ -39,7 +38,6 @@ class L10nMxSatInvoiceWizard(models.TransientModel):
     )
     account_id = fields.Many2one(
         comodel_name="account.account",
-        string="Account",
         required=True,
         compute="_compute_account_id",
         precompute=True,

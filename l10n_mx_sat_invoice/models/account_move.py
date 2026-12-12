@@ -2,7 +2,6 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl.html).
 
 import re
-from datetime import datetime
 
 from lxml import etree
 
@@ -48,7 +47,9 @@ class AccountMove(models.Model):
         """
         # ponytail: parsed here, not in a document helper: l10n_mx_sat_purchase
         # defines its own _get_cfdi_tree with other semantics.
-        tree = etree.fromstring(document.attachment_id.with_context(bin_size=False).raw)
+        tree = etree.fromstring(
+            document.attachment_id.with_context(bin_size=False).raw.content
+        )
         voucher_type = tree.get("TipoDeComprobante")
         if voucher_type not in ("I", "E"):
             raise UserError(
@@ -107,7 +108,9 @@ class AccountMove(models.Model):
         rejection = document._l10n_mx_sat_invoice_rejection(move=self)
         if rejection:
             raise UserError(rejection)
-        tree = etree.fromstring(document.attachment_id.with_context(bin_size=False).raw)
+        tree = etree.fromstring(
+            document.attachment_id.with_context(bin_size=False).raw.content
+        )
         attachment = self._l10n_mx_sat_attach_xml(document)
         self._l10n_mx_sat_after_import(tree, document, attachment)
 
@@ -121,8 +124,8 @@ class AccountMove(models.Model):
             self.env["l10n_mx_sat.document"]
             .search(domain)
             .filtered(
-                lambda d: not self.currency_id.compare_amounts(
-                    d.total, self.amount_total
+                lambda d: (
+                    not self.currency_id.compare_amounts(d.total, self.amount_total)
                 )
             )
         )
@@ -198,9 +201,7 @@ class AccountMove(models.Model):
             {
                 "partner_id": partner.id,
                 "currency_id": currency.id,
-                "invoice_date": datetime.strptime(
-                    tree.get("Fecha")[:10], "%Y-%m-%d"
-                ).date(),
+                "invoice_date": fields.Date.to_date(tree.get("Fecha")[:10]),
                 "ref": "-".join(filter(None, [tree.get("Serie"), tree.get("Folio")])),
                 "l10n_mx_sat_document_id": document.id,
             }

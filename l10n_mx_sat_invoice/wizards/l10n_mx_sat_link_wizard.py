@@ -24,7 +24,7 @@ class L10nMxSatLinkWizard(models.TransientModel):
         default=True,
         help="Show only the CFDIs with the RFC of the partner of the invoice.",
     )
-    document_domain = fields.Binary(compute="_compute_document_domain")
+    document_domain = fields.Json(compute="_compute_document_domain")
     document_id = fields.Many2one(
         comodel_name="l10n_mx_sat.document",
         string="SAT CFDI",
