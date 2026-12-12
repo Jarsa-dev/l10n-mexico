@@ -15,7 +15,7 @@ class AccountMove(models.Model):
     _inherit = "account.move"
 
     l10n_mx_cfdi_uuid = fields.Char(
-        string="Fiscal Folio",
+        string="SAT Fiscal Folio",
         copy=False,
         store=True,
         index="btree_not_null",
