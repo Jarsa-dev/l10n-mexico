@@ -612,6 +612,29 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
         self.assertEqual(lines[kg_line.id]["uom_conflict_concept_ids"], pieces.ids)
         self.assertNotIn(unknown.id, lines[kg_line.id]["uom_conflict_concept_ids"])
 
+    def test_purchase_line_label(self):
+        # The product with its internal code, then the description if any
+        line = self._create_order(confirm=False).order_line
+        self.assertEqual(line.product_id.display_name, "[SRV-001] Service")
+        for name, label in (
+            (False, "[SRV-001] Service"),
+            ("Monthly fee", "[SRV-001] Service\nMonthly fee"),
+            # A description starting with the product is not repeated
+            ("[SRV-001] Service\nMonthly fee", "[SRV-001] Service\nMonthly fee"),
+        ):
+            line.name = name
+            self.assertEqual(line._l10n_mx_sat_get_label(), label)
+            self.assertEqual(line._l10n_mx_sat_get_label(), line.label)
+        self.product.default_code = False
+        line.name = False
+        self.assertEqual(line._l10n_mx_sat_get_label(), "Service")
+        # Without product, the description alone
+        note = self.env["purchase.order.line"].new({"name": "Freight"})
+        self.assertEqual(note._l10n_mx_sat_get_label(), "Freight")
+        self.assertEqual(
+            self.env["purchase.order.line"].new()._l10n_mx_sat_get_label(), ""
+        )
+
     def test_purchase_lines_queries(self):
         self.order.button_cancel()
         product = self._create_product("Wire")
@@ -2681,7 +2704,9 @@ class TestPurchaseMatch(PurchaseMatchCommon, TransactionCase):
             )
             Document = self.env["l10n_mx_sat.document"].with_user(user)
             # An issued CFDI (e.g. a customer invoice) is none of their business,
-            # unless l10n_mx_sat_invoice lets billing users read every CFDI
+            # unless l10n_mx_sat_invoice is installed: it lets billing users read
+            # every CFDI to invoice it, as on 19.0, and its access is not narrowed
+            # here (an access only adds to the others)
             expected = self.document | credit_note
             if (
                 group == "account.group_account_invoice"
