@@ -1,0 +1,22 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* l10n_mx_fix_currency_profit_loss
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#. module: l10n_mx_fix_currency_profit_loss
+#. odoo-python
+#: code:addons/l10n_mx_fix_currency_profit_loss/models/account_partial_reconcile.py:0
+msgid ""
+"There is no tax cash basis journal defined for the '%s' company."
+msgstr ""
+"No hay un diario de impuestos de base de efectivo definido para la compañía "
+"'%s'."

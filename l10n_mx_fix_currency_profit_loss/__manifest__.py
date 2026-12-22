@@ -3,8 +3,8 @@
 
 {
     "name": "Fix Currency Profit and Loss",
-    "version": "17.0.1.0.0",
-    "category": "Financial Management/Configuration",
+    "version": "20.0.1.0.0",
+    "category": "Accounting/Localizations",
     "summary": "Fix Currency Profit and Loss Calculations",
     "author": "Jarsa, Odoo Community Association (OCA)",
     "website": "https://github.com/OCA/l10n-mexico",
@@ -12,6 +12,6 @@
     "installable": True,
     "application": False,
     "depends": [
-        "account",
+        "l10n_mx",
     ],
 }
